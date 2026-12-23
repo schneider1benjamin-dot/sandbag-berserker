@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sandbag Berserker — Custom Runner &amp; Log</title>
+<style>
+  :root{
+    /* Viking-age natural wool dyes, spruce & granite */
+    --bg:#16211c; --bg2:#1f2e27; --card:#2b3330; --line:#444e4a;
+    --ink:#ece7dc; --muted:#a3b0a8;
+    --accent:#d4a23a; --accent2:#3b6b57;
+    --pe:#3f6e8c; --se:#b84a3c; --cal:#3b6b57;
+    --warn:#d4a23a; --danger:#b84a3c;
+    --cue:#d4a23a;
+    --woad:#3f6e8c; --madder:#b84a3c; --weld:#d4a23a; --spruce:#3b6b57;
+    --font-display:Georgia,"Palatino Linotype","Book Antiqua",Palatino,"Times New Roman",serif;
+    --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Trebuchet MS",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--font-body);line-height:1.45}
+  body{max-width:560px;margin:0 auto;padding:0 0 98px;min-height:100vh}
+  h1,h2,h3,.rtitle,header .t{font-family:var(--font-display);margin:0;letter-spacing:.3px}
+  button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .hidden{display:none !important}
+
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--bg) 72%,transparent);
+    padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between}
+  header .t{font-size:1.12rem;font-weight:800;letter-spacing:.4px}
+  header .t small{display:block;font-family:var(--font-body);font-size:.62rem;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--weld)}
+  .main{padding:4px 16px}
+
+  /* woven tablet-weave trim band */
+  .weave-band{
+    height:8px;width:100%;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='8' viewBox='0 0 32 8'%3E%3Crect width='32' height='8' fill='%232b3330'/%3E%3Cpath d='M0 4 L8 0 L16 4 L24 0 L32 4 L24 8 L16 4 L8 8 Z' fill='%23b84a3c'/%3E%3Cpath d='M4 4 L8 2 L12 4 L8 6 Z M20 4 L24 2 L28 4 L24 6 Z' fill='%23d4a23a'/%3E%3Cpath d='M0 0 L4 4 L0 8 M16 0 L12 4 L16 8 L20 4 Z M32 0 L28 4 L32 8' stroke='%233f6e8c' stroke-width='1.2' fill='none'/%3E%3C/svg%3E");
+    background-repeat:repeat-x;
+    background-size:32px 8px;
+  }
+
+  /* bottom nav with woven top trim */
+  nav{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin:0 auto;background:var(--bg2);
+    display:flex;flex-wrap:wrap;z-index:6}
+  nav::before{content:"";display:block;width:100%;height:8px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='8' viewBox='0 0 32 8'%3E%3Crect width='32' height='8' fill='%2316211c'/%3E%3Cpath d='M0 4 L8 0 L16 4 L24 0 L32 4 L24 8 L16 4 L8 8 Z' fill='%23b84a3c'/%3E%3Cpath d='M4 4 L8 2 L12 4 L8 6 Z M20 4 L24 2 L28 4 L24 6 Z' fill='%23d4a23a'/%3E%3Cpath d='M0 0 L4 4 L0 8 M16 0 L12 4 L16 8 L20 4 Z M32 0 L28 4 L32 8' stroke='%233f6e8c' stroke-width='1.2' fill='none'/%3E%3C/svg%3E");
+    background-repeat:repeat-x;background-size:32px 8px}
+  nav button{flex:1;padding:8px 4px 11px;font-size:.68rem;font-weight:700;color:var(--muted);letter-spacing:.35px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  nav button.on{color:var(--weld)}
+
+  /* sound toggle button icon */
+  #beepToggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:36px;padding:0;border-radius:18px}
+  #beepToggle svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+  /* runestone header */
+  .runestone-wrap{margin:2px 0 12px;text-align:center}
+  .runestone-svg{width:100%;max-width:420px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+  .rune-carve{stroke-dasharray:800;stroke-dashoffset:800;animation:carveIn 1.9s ease-out forwards}
+  .rune-fade{opacity:0;animation:runeFadeIn 1.1s ease-out .45s forwards}
+  @keyframes carveIn{to{stroke-dashoffset:0}}
+  @keyframes runeFadeIn{to{opacity:1}}
+  .rune-glyph{color:var(--weld);letter-spacing:1.2px;font-weight:700}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+  .lab{font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input,select{font:inherit;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%}
+  input:focus,select:focus{outline:2px solid var(--weld);outline-offset:-1px}
+  label.f{display:block;margin:9px 0 0}
+  label.f .lab{margin-bottom:4px;display:block}
+
+  .btn{background:var(--weld);color:#14120c;font-weight:800;border-radius:11px;padding:13px 16px;text-align:center;font-size:1rem;width:100%}
+  .btn.sec{background:var(--bg2);color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .btn.warn{background:var(--madder);color:#f7eee9}
+  .btn:active{transform:translateY(1px)}
+  .btns2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btns3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:7px 13px;font-size:.82rem;font-weight:700;color:var(--muted)}
+  .chip.on{background:var(--weld);color:#14120c;border-color:var(--weld)}
+
+  /* day picker */
+  .daygrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .daybtn{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px;text-align:left}
+  .daybtn .d{font-size:.64rem;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+  .daybtn .n{font-family:var(--font-display);font-size:1.05rem;font-weight:800;margin-top:2px}
+  .daybtn .s{font-size:.76rem;margin-top:3px;color:var(--muted)}
+  .daybtn.cal{border-left:4px solid var(--spruce)}
+  .daybtn.pe{border-left:4px solid var(--woad)}
+  .daybtn.se{border-left:4px solid var(--madder)}
+
+  /* slot cards with painted round Viking shields */
+  .slot{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin:8px 0;width:100%;text-align:left}
+  .slot .num{
+    position:relative;flex:0 0 34px;height:34px;border-radius:50%;
+    color:#ece7dc;font-family:var(--font-display);font-weight:800;font-size:.86rem;
+    display:flex;align-items:center;justify-content:center;
+    border:2px solid #8c9690;
+    box-shadow:inset 0 0 0 2px rgba(0,0,0,.28), 0 2px 6px rgba(0,0,0,.45);
+    background:var(--woad);
+  }
+  .slot:nth-child(4n+1) .num{background:var(--woad)}
+  .slot:nth-child(4n+2) .num{background:var(--madder)}
+  .slot:nth-child(4n+3) .num{background:#a67d28}
+  .slot:nth-child(4n+4) .num{background:var(--spruce)}
+  .slot .num::after{
+    content:"";position:absolute;inset:12px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #cfd6d2, #5e6662);
+    opacity:.22;pointer-events:none;
+  }
+  .slot .m{flex:1;min-width:0}
+  .slot .m .h{font-family:var(--font-display);font-weight:800;font-size:.98rem;display:block}
+  .slot .m .sub{font-size:.76rem;color:var(--muted);margin-top:2px;display:block}
+  .slot .go{color:var(--weld);font-size:1.25rem}
+  .slot.done{opacity:.58}
+  .slot.done .go::after{content:"✓";color:var(--weld)}
+
+  /* runner overlay with woven top trim */
+  .runner{position:fixed;inset:0;max-width:560px;margin:0 auto;background:var(--bg);z-index:20;overflow-y:auto;padding:0 16px 36px}
+  .runner::before{content:"";display:block;margin:0 -16px 10px;height:8px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='8' viewBox='0 0 32 8'%3E%3Crect width='32' height='8' fill='%2316211c'/%3E%3Cpath d='M0 4 L8 0 L16 4 L24 0 L32 4 L24 8 L16 4 L8 8 Z' fill='%23b84a3c'/%3E%3Cpath d='M4 4 L8 2 L12 4 L8 6 Z M20 4 L24 2 L28 4 L24 6 Z' fill='%23d4a23a'/%3E%3Cpath d='M0 0 L4 4 L0 8 M16 0 L12 4 L16 8 L20 4 Z M32 0 L28 4 L32 8' stroke='%233f6e8c' stroke-width='1.2' fill='none'/%3E%3C/svg%3E");
+    background-repeat:repeat-x;background-size:32px 8px}
+  .rtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .rtop .x{font-size:1.5rem;color:var(--muted);width:40px;height:40px}
+  .rtitle{font-size:1.14rem;font-weight:800}
+  .rtitle small{display:block;font-family:var(--font-body);font-size:.7rem;color:var(--muted);font-weight:600}
+  .cue{border-radius:14px;padding:16px;text-align:center;margin:10px 0;background:var(--card);border:1px solid var(--line);transition:background .1s}
+  .cue.flash{background:var(--cue);color:#121614}
+  .cue .big{font-family:var(--font-display);font-size:1.38rem;font-weight:800}
+  .cue .lil{font-size:.8rem;color:var(--muted);margin-top:2px}
+  .cue.flash .lil{color:#16211c}
+  .clock{font-variant-numeric:tabular-nums;font-size:3.6rem;font-weight:800;text-align:center;letter-spacing:1px;margin:6px 0 2px}
+  .clock.small{font-size:2.2rem}
+  .subclock{text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:8px}
+  .bar{height:12px;background:var(--bg2);border-radius:8px;overflow:hidden;margin:7px 0;border:1px solid var(--line)}
+  .bar > i{display:block;height:100%;background:var(--woad);width:0%;transition:width .12s linear}
+  .bar.int > i{background:var(--madder)}
+  /* longship progress bar */
+  .ship-wrap{position:relative;margin-top:24px}
+  .longship{position:absolute;top:-22px;left:0%;width:30px;height:22px;transform:translateX(-50%);pointer-events:none;transition:left .12s linear;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .barlab{display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);margin-top:8px}
+
+  /* 10-Min Battle 6-slot pattern strip */
+  .slot-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+  .sbox{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 2px;text-align:center;font-variant-numeric:tabular-nums}
+  .sbox .sv{font-size:1.1rem;font-weight:800;line-height:1.1}
+  .sbox .sk{font-size:.62rem;color:var(--muted);margin-top:2px}
+  .sbox.active{background:var(--weld);color:#14120c;border-color:var(--weld)}
+  .sbox.active .sk{color:#2b2312;font-weight:700}
+  .battle-meta{text-align:center;font-size:.8rem;color:var(--muted);margin-bottom:2px}
+  .seg-row{display:grid;grid-template-columns:1fr 76px 34px;gap:6px;align-items:center;margin-top:6px}
+  .seg-row .chip{padding:6px 0;text-align:center;border-radius:9px}
+
+  .counters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+  .ct{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .ct .v{font-size:1.9rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .ct .k{font-size:.66rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+  .cfg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px;margin:8px 0}
+  .big-tap{font-size:1.1rem;padding:16px}
+  .note{background:var(--bg2);border-left:3px solid var(--spruce);border-radius:8px;padding:9px 11px;font-size:.82rem;color:var(--muted);margin:8px 0}
+
+  table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:6px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:.64rem;text-transform:uppercase;letter-spacing:.4px}
+  .muted{color:var(--muted)} .small{font-size:.78rem}
+  .foot{color:var(--muted);font-size:.72rem;text-align:center;margin:18px 0 0;padding:0 6px}
+  a{color:var(--weld)}
+
+  /* focus mode while a timer runs */
+  .runner.run .clock{font-size:clamp(4rem,19vw,6.2rem);margin:12px 0 6px}
+  .runner.run .cue{padding:20px 14px}
+  .runner.run .cue .big{font-size:clamp(1.6rem,6.6vw,2.2rem)}
+  .runner.run .cue .lil{font-size:.92rem}
+  .runner.run .subclock{font-size:1rem;margin-bottom:10px}
+  .runner.run #subclk{font-size:clamp(3.6rem,18vw,5.6rem);font-weight:800;color:var(--weld);line-height:1.02;margin:2px 0 8px}
+  #subclk .cap{display:block;font-size:.62em;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+  .runner.run #subclk .cap{font-size:.22em;letter-spacing:1.4px;margin-top:2px}
+  .runner.run:has(#subclk) #clk{font-size:1.7rem;font-weight:700;opacity:.68;margin:2px 0 0}
+  .runner.run .bar{height:15px}
+  .runner.run .barlab{font-size:1rem;font-weight:600;color:var(--ink);margin-top:10px}
+  .runner.run #cfgBox,.runner.run #resetBtn,.runner.run .note,.runner.run #cletters,.runner.run #exBox{display:none}
+  .runner.run .btns2{grid-template-columns:1fr}
+  .runner.run .rtitle{font-size:.95rem}
+
+  /* confirmation bar for clear log (no confirm()) */
+  .confirm-bar{background:#341e1c;border:1px solid var(--madder);border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="t"><small>Stone Circle · Custom Edition</small><span id="hdrName">Sandbag Berserker</span></div>
+  <button class="chip" id="beepToggle" title="sound" aria-label="Toggle sound">
+    <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+  </button>
+</header>
+
+<div class="main">
+
+  <!-- ============ HOME ============ -->
+  <section id="v-home">
+    <div id="runestoneHeader" class="runestone-wrap"></div>
+    <div class="lab" style="margin:2px 0 5px">Program</div>
+    <div class="chips" id="progChips" style="margin-bottom:8px"></div>
+    <p class="muted small" id="progBlurb" style="margin:2px 0 10px"></p>
+    <div class="daygrid" id="dayGrid"></div>
+    <div class="note" style="margin-top:12px">New here? Tap <b>Help</b> for a quick walkthrough and <b>Reading the runes</b>, then <b>Setup</b> for your circuit level, bag weights, and isolation picks. Switch programs any time with the chips above.</div>
+  </section>
+
+  <!-- ============ DAY (slot list) ============ -->
+  <section id="v-day" class="hidden">
+    <button class="btn ghost" id="backHome" style="width:auto;padding:7px 12px;margin:2px 0 8px">‹ Days</button>
+    <h2 id="dayTitle" style="font-size:1.15rem">Workout</h2>
+    <p class="muted small" id="daySub" style="margin:3px 0 6px"></p>
+    <div id="slotList"></div>
+  </section>
+
+  <!-- ============ LOG ============ -->
+  <section id="v-log" class="hidden">
+    <h2 style="font-size:1.15rem">Training log</h2>
+    <div class="btns2" style="margin:10px 0">
+      <button class="btn sec" id="exportCsv">Export CSV</button>
+      <button class="btn sec" id="exportJson">Backup (JSON)</button>
+    </div>
+    <div class="btns2" style="margin:0 0 6px">
+      <button class="btn ghost" id="importBtn">Import backup</button>
+      <button class="btn ghost" id="clearLog">Clear log</button>
+    </div>
+    <div id="clearConfirm" class="confirm-bar hidden">
+      <span class="small">Delete all log entries on this device?</span>
+      <div class="row">
+        <button class="chip" id="clearCancel">Cancel</button>
+        <button class="chip" id="clearYes" style="background:var(--madder);color:#fff;border-color:var(--madder)">Delete</button>
+      </div>
+    </div>
+    <input type="file" id="importFile" accept="application/json" class="hidden">
+    <div class="btns2" style="margin:0 0 6px">
+      <button class="btn ghost" id="csvTemplate">CSV template</button>
+      <button class="btn ghost" id="importCsv">Import CSV</button>
+    </div>
+    <input type="file" id="csvFile" accept=".csv,text/csv" class="hidden">
+    <div id="logTableWrap"><p class="muted small">No entries yet. Log a set from a workout and it shows up here.</p></div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section id="v-history" class="hidden">
+    <h2 style="font-size:1.15rem">My history</h2>
+    <label class="f"><span class="lab">Lift</span><select id="histSel"></select></label>
+    <div id="histChart" style="margin-top:12px"></div>
+    <div id="histSummary"></div>
+    <div id="histList"></div>
+  </section>
+
+  <!-- ============ SETUP ============ -->
+  <section id="v-setup" class="hidden">
+    <h2 style="font-size:1.15rem">Setup</h2>
+    <div class="card">
+      <span class="lab">Circuit level</span>
+      <div class="chips" id="lvlChips" style="margin-top:7px">
+        <button class="chip" data-lvl="1">1</button>
+        <button class="chip" data-lvl="2">2</button>
+        <button class="chip on" data-lvl="3">3</button>
+        <button class="chip" data-lvl="4">4</button>
+      </div>
+      <p class="small muted" id="lvlDesc" style="margin:7px 0 0"></p>
+    </div>
+    <div class="card">
+      <span class="lab">Bag weights</span>
+      <label class="f"><span class="lab">Wolf &amp; Elk bag (≈ body weight)</span><input id="wWolf" inputmode="numeric" placeholder="e.g. 150"></label>
+      <label class="f"><span class="lab">Mountain Lion bag (≈ 1.5×)</span><input id="wLion" inputmode="numeric" placeholder="e.g. 225"></label>
+      <label class="f"><span class="lab">Where Bears Walk bag (≈ 2×)</span><input id="wBears" inputmode="numeric" placeholder="e.g. 300"></label>
+    </div>
+    <div class="card">
+      <span class="lab">Your isolation exercises</span>
+      <div id="isoFields"></div>
+    </div>
+    <div class="card">
+      <span class="lab">Countdown ticks</span>
+      <p class="small muted" style="margin:4px 0 7px">2-beep countdown (2s, 1s) before each rep, followed by a longer GO tone on the rep cue.</p>
+      <div class="chips" id="cdChips" style="margin-top:2px">
+        <button class="chip on" data-cd="1">On</button>
+        <button class="chip" data-cd="0">Off</button>
+      </div>
+    </div>
+    <button class="btn" id="saveSetup">Save setup</button>
+    <p class="small muted" id="saveMsg" style="text-align:center;margin-top:8px"></p>
+  </section>
+
+  <!-- ============ HELP ============ -->
+  <section id="v-help" class="hidden">
+    <h2 style="font-size:1.15rem">How this works</h2>
+
+    <div class="card">
+      <span class="lab">Reading the runes (Younger Futhark)</span>
+      <p class="small muted" style="margin:6px 0 8px">Sandbag sagas and training days carry their Old Norse names in Younger Futhark runes:</p>
+      <table class="small" style="margin-top:2px">
+        <thead><tr><th>Runes</th><th>Old Norse</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td class="rune-glyph">ᚢᛚᚠᚱ</td><td><i>ulfr</i></td><td>Wolf — Rite of the Wolf</td></tr>
+          <tr><td class="rune-glyph">ᛒᛁᛅᚱᚾ</td><td><i>björn</i></td><td>Bear — Where Bears Walk</td></tr>
+          <tr><td class="rune-glyph">ᛅᛚᚴᛦ</td><td><i>elgr</i></td><td>Elk — March of the Elk</td></tr>
+          <tr><td class="rune-glyph">ᛚᛁᚢᚾ</td><td><i>ljón</i></td><td>Lion — Trial of the Mountain Lion</td></tr>
+          <tr><td class="rune-glyph">ᛘᛅᚾᛁ</td><td><i>máni</i></td><td>Moon — Monday (Mánadagr)</td></tr>
+          <tr><td class="rune-glyph">ᛏᚢᛦ</td><td><i>Týr</i></td><td>Týr — Tuesday (Týsdagr)</td></tr>
+          <tr><td class="rune-glyph">ᚦᚢᚱ</td><td><i>Þórr</i></td><td>Thor — Thursday (Þórsdagr)</td></tr>
+          <tr><td class="rune-glyph">ᚠᚱᛁᚴ</td><td><i>Frigg</i></td><td>Frigg — Friday (Frjádagr)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <span class="lab">10-Minute Battle levels</span>
+      <p class="small" style="margin:6px 0 0">Six 10-second slots per minute from <b>Level 1.0</b> (1 1 1 1 1 1) up to <b>Level 4.5</b> (5 5 5 5 5 5). Each tier steps up in the pattern <code>.0 → .1 (2 1 1 1 1 1) → .2 (2 1 1 2 1 1) → .3 (2 1 2 1 2 1) → .4 (2 2 1 2 2 1) → .5 (2 2 2 2 2 2)</code>. Switch to <b>Combine levels</b> to split the 10 minutes across multiple levels.</p>
+    </div>
+
+    <div class="card">
+      <span class="lab">Saving &amp; offline use</span>
+      <p class="small" style="margin:6px 0 0">Everything is stored locally on your device — nothing is sent anywhere. Rename this file to <code>index.html</code> and drop it on Netlify Drop for a private offline-ready home-screen link.</p>
+    </div>
+  </section>
+
+  <div class="foot">
+    Fan-made custom tool for running the Sandbag Berserker program. All data stays on your device.
+  </div>
+</div>
+
+<!-- ============ RUNNER OVERLAY ============ -->
+<div class="runner hidden" id="runner"></div>
+
+<!-- ============ BOTTOM NAV ============ -->
+<nav>
+  <button data-nav="home" class="on">
+    <svg viewBox="0 0 24 24"><path d="M12 3L4 7v6c0 4.4 3.4 7.7 8 9 4.6-1.3 8-4.6 8-9V7l-8-4z"/><circle cx="12" cy="12" r="2.2"/></svg>
+    <span>Workout</span>
+  </button>
+  <button data-nav="log">
+    <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+    <span>Log</span>
+  </button>
+  <button data-nav="history">
+    <svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-6"/><circle cx="18" cy="8" r="1.2"/></svg>
+    <span>History</span>
+  </button>
+  <button data-nav="setup">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Setup</span>
+  </button>
+  <button data-nav="help">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    <span>Help</span>
+  </button>
+</nav>
+
+<script>
+"use strict";
+(function(){
+  /* ---------------- storage ---------------- */
+  var CFG_KEY='sbk_config_v1';
+  function load(key,def){ try{var s=localStorage.getItem(key);return s?JSON.parse(s):def;}catch(e){return def;} }
+  function save(key,val){ try{localStorage.setItem(key,JSON.stringify(val));return true;}catch(e){return false;} }
+  var cfg = load(CFG_KEY, null) || {level:3, weights:{wolf:'',lion:'',bears:''}, iso:{}, beep:true, countdown:true, program:'berserker'};
+  if(cfg.countdown===undefined) cfg.countdown=true;
+  if(!cfg.program) cfg.program='berserker';
+  var curProg = cfg.program;
+  function progSuffix(pid){ return pid==='berserker' ? '' : '__'+pid; }
+  var LOG_KEY='sbk_log_v1'+progSuffix(curProg);
+  var STATE_KEY='sbk_state_v1'+progSuffix(curProg);
+  var log = load(LOG_KEY, []);
+  var lastState=load(STATE_KEY,{});
+  function getState(k){return (k&&lastState[k])?lastState[k]:null;}
+  function setState(k,o){ if(!k)return; lastState[k]=o; save(STATE_KEY,lastState); }
+  var FRIROT=['elk','bear','elk','lion'];
+  var FRILAB={elk:'March of the Elk',bear:'Where Bears Walk',lion:'Trial of the Mountain Lion'};
+  function friCycle(){ return getState('friCycle')||{pos:0,count:0}; }
+  function advanceFri(){ var fc=friCycle(); setState('friCycle',{pos:(fc.pos+1)%4,count:(fc.count||0)+1}); }
+
+  /* ---------------- data ---------------- */
+  var LEVELDESC={1:'Level 1 — you cannot yet do a single pull-up.',2:'Level 2 — you can do 1–6 pull-ups.',3:'Level 3 — you can do 7–12 pull-ups.',4:'Level 4 — you can do 13+ pull-ups.'};
+  var LADDER={1:'3-2-1',2:'5-3-2',3:'3-2-1',4:'5-3-2'};
+  var CIRC={
+    1:{A:['Overhand rows','Diamond push-ups','Hanging knee raises','Decline push-ups'],B:['Underhand rows','Push-ups','Hanging knee raises','Bent-knee pike push-ups'],C:['Overhand rows','Decline push-ups','Hanging knee raises','Push-ups']},
+    2:{A:['Overhand rows','Diamond push-ups','Hanging leg raises (T2B)','Decline push-ups'],B:['Underhand rows','Push-ups','Hanging leg raises (T2B)','Bent-knee pike push-ups'],C:['Overhand rows','Decline push-ups','Hanging leg raises (T2B)','Push-ups']},
+    3:{A:['Pull-ups','Diamond push-ups','Ab-wheel rollouts','Dips'],B:['Pull-ups','Bent-knee pike push-ups','Ab-wheel rollouts','Decline diamond push-ups'],C:['Pull-ups','Dips','Ab-wheel rollouts','Pike push-ups']},
+    4:{A:['Pull-ups','Diamond push-ups','Ab-wheel rollouts','Dips'],B:['Pull-ups','Bent-knee pike push-ups','Ab-wheel rollouts','Decline diamond push-ups'],C:['Pull-ups','Dips','Ab-wheel rollouts','Pike push-ups']}
+  };
+  var ISO_SLOTS=[
+    ['rearDelt','Rear delts'],['bicepPump','Biceps — pump'],['bicepStretch','Biceps — stretch'],
+    ['triPush','Triceps — pushdown'],['triExt','Triceps — extension'],['frontDelt','Front delts'],
+    ['sideDelt','Side delts'],['neckCurl','Neck curl'],['neckExt','Neck extension'],['lowerBack','Lower-back pump']
+  ];
+  var RUNES={
+    wolf:'ᚢᛚᚠᚱ', bear:'ᛒᛁᛅᚱᚾ', elk:'ᛅᛚᚴᛦ', lion:'ᛚᛁᚢᚾ',
+    Mon:'ᛘᛅᚾᛁ', Tue:'ᛏᚢᛦ', Thu:'ᚦᚢᚱ', Fri:'ᚠᚱᛁᚴ', Wed:'ᚢᚦᛁᚾ',
+    'Day 1':'ᛏᛅᚴᚱ', 'Day 2':'ᚢᛚᚠᚱ', 'Day 3':'ᛅᚱᛘᛦ'
+  };
+  var SOUND_ON_SVG='<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>';
+  var SOUND_OFF_SVG='<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+  var LONGSHIP_SVG='<svg class="longship" id="longship" viewBox="0 0 36 24" aria-hidden="true">'
+    +'<path d="M4 17 Q18 23 32 17 L34 11 Q31 14 29 14 L7 14 Q5 14 2 11 Z" fill="#8b5a2b" stroke="#ece7dc" stroke-width="0.9"/>'
+    +'<path d="M18 14 V3" stroke="#ece7dc" stroke-width="1.3"/>'
+    +'<path d="M18 4 Q26 7 25 13 L18 13 Z" fill="#b84a3c"/>'
+    +'<path d="M18 4 Q12 7 13 13 L18 13 Z" fill="#d4a23a"/>'
+    +'<circle cx="11" cy="16" r="1.4" fill="#3f6e8c" stroke="#ece7dc" stroke-width="0.5"/>'
+    +'<circle cx="16" cy="16.5" r="1.4" fill="#d4a23a" stroke="#ece7dc" stroke-width="0.5"/>'
+    +'<circle cx="21" cy="16.5" r="1.4" fill="#b84a3c" stroke="#ece7dc" stroke-width="0.5"/>'
+    +'<circle cx="26" cy="16" r="1.4" fill="#3b6b57" stroke="#ece7dc" stroke-width="0.5"/>'
+    +'</svg>';
+
+  function iso(k){ return (cfg.iso&&cfg.iso[k])?cfg.iso[k]:''; }
+  function wt(k){ return (cfg.weights&&cfg.weights[k])?cfg.weights[k]+' lb':''; }
+  var $=function(s,r){return (r||document).querySelector(s);};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  /* ---------------- audio (louder + 2-beep countdown + longer GO tone) ---------------- */
+  var AC=null, COMP=null;
+  function getAudioOut(){
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended'){ try{AC.resume();}catch(e){} }
+    if(!COMP){
+      COMP=AC.createDynamicsCompressor();
+      COMP.threshold.value=-12; COMP.knee.value=20; COMP.ratio.value=6;
+      COMP.attack.value=0.003; COMP.release.value=0.18;
+      COMP.connect(AC.destination);
+    }
+    return COMP;
+  }
+  function beep(freq,dur,vol,type){
+    if(!cfg.beep) return;
+    try{
+      var out=getAudioOut();
+      var o=AC.createOscillator(), g=AC.createGain();
+      o.frequency.value=freq||880; o.type=type||'sine';
+      var v=Math.min(0.95, vol||0.65);
+      var d=dur||0.18;
+      o.connect(g); g.connect(out);
+      var t=AC.currentTime;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.linearRampToValueAtTime(v,t+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+      o.start(t); o.stop(t+d+0.03);
+    }catch(e){}
+  }
+  function cueBeep(strong){
+    // Longer, punchy GO tone
+    beep(strong?1046:820, strong?0.42:0.26, strong?0.8:0.65, strong?'triangle':'sine');
+    if(navigator.vibrate){try{navigator.vibrate(strong?[0,180,60,120]:90);}catch(e){}}
+  }
+  function tickBeep(secsLeft){
+    // Only 2 countdown beeps: at 2s and 1s
+    if(!cfg.countdown || secsLeft>2 || secsLeft<1) return;
+    var last=(secsLeft===1);
+    beep(last?660:440, 0.14, 0.58, 'triangle');
+    if(navigator.vibrate){try{navigator.vibrate(last?65:40);}catch(e){}}
+  }
+  function doneBeep(){
+    beep(660,0.28,0.75,'triangle');
+    setTimeout(function(){beep(990,0.45,0.8,'triangle');},220);
+    if(navigator.vibrate){try{navigator.vibrate([0,220,80,220,80,320]);}catch(e){}}
+  }
+
+  /* ---------------- wake lock ---------------- */
+  var wl=null;
+  async function keepAwake(on){
+    try{
+      if(on && 'wakeLock' in navigator){ wl=await navigator.wakeLock.request('screen'); }
+      else if(!on && wl){ wl.release(); wl=null; }
+    }catch(e){}
+  }
+
+  /* ---------------- nav / views ---------------- */
+  function show(view){
+    ['home','day','log','history','setup','help'].forEach(function(v){
+      var el=$('#v-'+v); if(el) el.classList.toggle('hidden', v!==view);
+    });
+    $$('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.nav===view); });
+    if(view==='log') renderLog();
+    if(view==='history') renderHistory();
+    window.scrollTo(0,0);
+  }
+  $$('nav button').forEach(function(b){
+    b.addEventListener('click',function(){ show(b.dataset.nav); });
+  });
+
+  /* ---------------- setup ---------------- */
+  function buildIso(){
+    var wrap=$('#isoFields'); if(!wrap) return; wrap.innerHTML='';
+    ISO_SLOTS.forEach(function(s){
+      var l=document.createElement('label'); l.className='f';
+      l.innerHTML='<span class="lab">'+s[1]+'</span>';
+      var i=document.createElement('input'); i.value=iso(s[0]); i.placeholder='your exercise';
+      i.dataset.iso=s[0]; l.appendChild(i); wrap.appendChild(l);
+    });
+  }
+  function syncSetupUI(){
+    $$('#lvlChips .chip').forEach(function(c){ c.classList.toggle('on', +c.dataset.lvl===cfg.level); });
+    $('#lvlDesc').textContent=LEVELDESC[cfg.level]||'';
+    $('#wWolf').value=cfg.weights.wolf||''; $('#wLion').value=cfg.weights.lion||''; $('#wBears').value=cfg.weights.bears||'';
+    $('#beepToggle').innerHTML=cfg.beep?SOUND_ON_SVG:SOUND_OFF_SVG;
+    $$('#cdChips .chip').forEach(function(c){ c.classList.toggle('on', (+c.dataset.cd===1)===!!cfg.countdown); });
+    buildIso();
+  }
+  $$('#lvlChips .chip').forEach(function(c){ c.addEventListener('click',function(){ cfg.level=+c.dataset.lvl; syncSetupUI(); }); });
+  $$('#cdChips .chip').forEach(function(c){ c.addEventListener('click',function(){ cfg.countdown=(+c.dataset.cd===1); syncSetupUI(); if(cfg.countdown&&cfg.beep){ tickBeep(2); } }); });
+  $('#saveSetup').addEventListener('click',function(){
+    cfg.weights.wolf=$('#wWolf').value.trim(); cfg.weights.lion=$('#wLion').value.trim(); cfg.weights.bears=$('#wBears').value.trim();
+    cfg.iso={}; $$('#isoFields input').forEach(function(i){ cfg.iso[i.dataset.iso]=i.value.trim(); });
+    var ok=save(CFG_KEY,cfg);
+    $('#saveMsg').textContent=ok?'Saved ✓':'Could not save (private browsing?). Your session still works.';
+    setTimeout(function(){$('#saveMsg').textContent='';},2500);
+  });
+  $('#beepToggle').addEventListener('click',function(){
+    cfg.beep=!cfg.beep; save(CFG_KEY,cfg);
+    $('#beepToggle').innerHTML=cfg.beep?SOUND_ON_SVG:SOUND_OFF_SVG;
+    if(cfg.beep) beep(880,0.16,0.62,'triangle');
+  });
+
+  /* ---------------- slot builders ---------------- */
+  function slCircuit(letter){ return {key:'circuit', h:'Circuit', sub:'Max rounds in 20–25 min · ladder '+LADDER[cfg.level], type:'circuit', letter:letter||'A'}; }
+  function slRearDelt(){ return {key:'rearDelt', h:'Rear delts', sub:(iso('rearDelt')||'your pick')+' · 5-min max reps', type:'iso5', target:100}; }
+  function slBiceps(){ return {key:'biceps', h:'Biceps', sub:'Pump / stretch · 5-min max reps', type:'biceps'}; }
+  function slTriceps(){ return {key:'triceps', h:'Triceps', sub:'Pushdown / extension · 5-min max reps', type:'triceps'}; }
+  function slNeck(){ return {key:'neck', h:'Neck', sub:'4 × 25 curls + extensions', type:'neck'}; }
+  function slLowerBack(){ return {key:'lowerBack', h:'Lower back', sub:(iso('lowerBack')||'your pick')+' · 100 reps', type:'reps', target:100}; }
+  function slAbs(){ return {key:'abs', h:'Abs + obliques', sub:'Ab circuit + 50 side leg raises/side', type:'abs'}; }
+  function slBattle(){ return {key:'battle', h:'10-min battle', sub:'Levels 1.0–4.5 · combine levels', type:'battle'}; }
+  function slDelt(which){ return {key:'delt', h:(which==='front'?'Front delts':(which==='side'?'Side delts':'Delts (front or side)')), sub:'5-min max reps', type:'delt', target:100, which:which||''}; }
+  function slWolf(sub){ return {key:'wolf', h:'Rite of the Wolf', sub:sub||('Power endurance · 30 min '+(wt('wolf')?'· '+wt('wolf'):'')), type:'wolf'}; }
+  function slFriset(){ return {key:'friset', h:'Strength-endurance set', sub:'Pick: Elk / Bear / Lion (rotates weekly)', type:'friset'}; }
+  function slElk(){ return {key:'elk', h:'March of the Elk', sub:'Shoulder carries · 30 min '+(wt('wolf')?'· '+wt('wolf'):''), type:'elk'}; }
+  function slSandPick(opts,label){ return {key:'sandbag', h:'Sandbag set', sub:label||'Pick today’s lift · rotate the sagas', type:'sandpick', options:opts||['wolf','elk','bear','lion']}; }
+  function slWolfAmrap(sub){ return {key:'wolf', h:'Rite of the Wolf', sub:sub||'30-min AMRAP · bear-hug / horizontal', type:'sbamrap', mins:30, movement:'Wolf', weightKey:'wolf'}; }
+  function slFhFri(){ return {key:'fhfri', h:'Strength-endurance set', sub:'Elk carries · Bear EMOM · Lion AMRAP (rotate)', type:'fhfri'}; }
+  function slIsoAmrap(name,mins){ return {key:name, h:name, sub:mins+'-min AMRAP', type:'isoamrap', mins:mins}; }
+
+  function slotsBerserker(day){
+    if(day==='A'||day==='C'){ return [ slCircuit(day==='A'?'A':'B'), slRearDelt(), slBiceps(), slTriceps(), slNeck() ]; }
+    if(day==='B'){ return [ slWolf(), slLowerBack(), slAbs(), slBattle(), slDelt(), slNeck() ]; }
+    return [ slFriset(), slLowerBack(), slAbs(), slBattle(), slDelt(), slNeck() ];
+  }
+
+  /* ---------------- program registry ---------------- */
+  var PROGRAMS={
+    berserker:{ name:'Sandbag Berserker', tag:'The full program',
+      blurb:'The full program — 7-day split (Mon A · Tue B · Thu C · Fri D), weekends off. Tuesday is the Wolf; Friday rotates Elk → Bear → Elk → Mountain Lion.',
+      days:[
+        {id:'A',dlab:'Mon',short:'Workout A',cls:'cal',tag:'Calisthenics',name:'Workout A — Calisthenics',sub:'Monday · circuit then isolation.',slots:function(){return slotsBerserker('A');}},
+        {id:'B',dlab:'Tue',short:'Workout B',cls:'pe',tag:'Wolf · power',name:'Workout B — Rite of the Wolf',sub:'Tuesday · power endurance.',slots:function(){return slotsBerserker('B');}},
+        {id:'C',dlab:'Thu',short:'Workout C',cls:'cal',tag:'Calisthenics',name:'Workout C — Calisthenics',sub:'Thursday · same shape as Monday.',slots:function(){return slotsBerserker('C');}},
+        {id:'D',dlab:'Fri',short:'Workout D',cls:'se',tag:'Strength endurance',name:'Workout D — Strength endurance',sub:'Friday · rotates weekly: Elk → Bear → Elk → Mountain Lion.',slots:function(){return slotsBerserker('D');}}
+      ]},
+    firsthunt:{ name:'The First Hunt', tag:'Beginner on-ramp',
+      blurb:'The 4-week lead-in to Berserker. Same movements, straight 30-min AMRAP (Bear is a 1-rep EMOM).',
+      days:[
+        {id:'mon',dlab:'Mon',short:'Circuit',cls:'cal',tag:'Calisthenics',name:'Calisthenics circuit',sub:'Circuit + rear delts, arms, neck.',slots:function(){return [ slCircuit(), slRearDelt(), slBiceps(), slTriceps(), slNeck() ];}},
+        {id:'tue',dlab:'Tue',short:'Wolf',cls:'pe',tag:'Wolf · AMRAP',name:'Rite of the Wolf',sub:'30-min Wolf AMRAP, then the tail.',slots:function(){return [ slWolfAmrap(), slLowerBack(), slAbs(), slIsoAmrap('Dips',10), slDelt('front'), slNeck() ];}},
+        {id:'thu',dlab:'Thu',short:'Circuit',cls:'cal',tag:'Calisthenics',name:'Calisthenics circuit',sub:'Circuit + rear delts, arms, neck.',slots:function(){return [ slCircuit(), slRearDelt(), slBiceps(), slTriceps(), slNeck() ];}},
+        {id:'fri',dlab:'Fri',short:'Strength-e',cls:'se',tag:'Elk / Bear / Lion',name:'Strength endurance',sub:'Rotating sandbag (AMRAP), then the tail.',slots:function(){return [ slFhFri(), slLowerBack(), slAbs(), slIsoAmrap('Pull-ups',10), slDelt('side'), slNeck() ];}}
+      ]},
+    hunter:{ name:'The Hunter', tag:'One bag · no heavy overload',
+      blurb:'Berserker without Where Bears Walk and Mountain Lion — one sandbag.',
+      days:[
+        {id:'A',dlab:'Mon',short:'Circuit',cls:'cal',tag:'Calisthenics',name:'Calisthenics circuit',sub:'Circuit then isolation.',slots:function(){return slotsBerserker('A');}},
+        {id:'B',dlab:'Tue',short:'Wolf',cls:'pe',tag:'Wolf · power',name:'Rite of the Wolf',sub:'Power endurance, then the tail.',slots:function(){return slotsBerserker('B');}},
+        {id:'C',dlab:'Thu',short:'Circuit',cls:'cal',tag:'Calisthenics',name:'Calisthenics circuit',sub:'Same shape as Monday.',slots:function(){return slotsBerserker('C');}},
+        {id:'E',dlab:'Fri',short:'Elk',cls:'se',tag:'Elk carries',name:'March of the Elk',sub:'Shoulder carries, then the tail.',slots:function(){return [ slElk(), slLowerBack(), slAbs(), slBattle(), slDelt(), slNeck() ];}}
+      ]},
+    sentinel:{ name:'The Sentinel', tag:'Train every day',
+      blurb:'Repeating 3-day rotation for daily training: Circuit → Sandbag → Arms & shoulders.',
+      days:[
+        {id:'s1',dlab:'Day 1',short:'Circuit',cls:'cal',tag:'Circuit',name:'Calisthenics circuit',sub:'Circuit + neck.',slots:function(){return [ slCircuit(), slNeck() ];}},
+        {id:'s2',dlab:'Day 2',short:'Sandbag',cls:'pe',tag:'Sandbag',name:'Sandbag workout',sub:'30-min sandbag set + lower back, abs, 10-min battle.',slots:function(){return [ slSandPick(['wolf','elk','bear','lion'],'30-min set · rotate the sagas'), slLowerBack(), slAbs(), slBattle() ];}},
+        {id:'s3',dlab:'Day 3',short:'Arms',cls:'se',tag:'Arms · delts',name:'Arms & shoulders',sub:'Rear delts, biceps, triceps, delts, neck.',slots:function(){return [ slRearDelt(), slBiceps(), slTriceps(), slDelt(), slNeck() ];}}
+      ]},
+    wanderer:{ name:'The Wanderer', tag:'Minimalist · one bag',
+      blurb:'One sandbag, 3 days. Run each Wolf level twice: bear-hug, then horizontal.',
+      days:[
+        {id:'w1',dlab:'Mon',short:'Wolf',cls:'pe',tag:'Wolf · bear-hug',name:'Rite of the Wolf',sub:'Bear-hug extensions, then the tail.',slots:function(){return [ slWolf('Power endurance · 30 min · bear-hug extensions'), slLowerBack(), slAbs(), slBattle(), slDelt('front'), slNeck() ];}},
+        {id:'w2',dlab:'Wed',short:'Elk',cls:'se',tag:'Elk carries',name:'March of the Elk',sub:'Shoulder carries + arms & shoulders.',slots:function(){return [ slElk(), slRearDelt(), slBiceps(), slTriceps(), slNeck() ];}},
+        {id:'w3',dlab:'Fri',short:'Wolf',cls:'pe',tag:'Wolf · horizontal',name:'Rite of the Wolf',sub:'Horizontal extensions, then the tail.',slots:function(){return [ slWolf('Power endurance · 30 min · horizontal extensions'), slLowerBack(), slAbs(), slBattle(), slDelt('side'), slNeck() ];}}
+      ]}
+  };
+  var PROG_ORDER=['berserker','firsthunt','hunter','sentinel','wanderer'];
+  function curProgram(){ return PROGRAMS[curProg]||PROGRAMS.berserker; }
+
+  /* ---------------- home / runestone header ---------------- */
+  function renderRunestone(p){
+    var wrap=$('#runestoneHeader'); if(!wrap) return;
+    var rLine='ᚢᛚᚠᚱ · ᛅᛚᚴᛦ · ᛒᛁᛅᚱᚾ · ᛚᛁᚢᚾ';
+    wrap.innerHTML=''
+      +'<svg class="runestone-svg" viewBox="0 0 360 118" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(p.name)+' runestone">'
+      +'<defs>'
+      +'<linearGradient id="stoneGrad" x1="0" y1="0" x2="0" y2="1">'
+      +'<stop offset="0%" stop-color="#3a433f"/><stop offset="100%" stop-color="#222a27"/>'
+      +'</linearGradient>'
+      +'</defs>'
+      +'<path d="M22 104 L30 28 Q34 10 60 8 L300 8 Q326 10 330 28 L338 104 Q338 112 326 112 L34 112 Q22 112 22 104 Z" fill="url(#stoneGrad)" stroke="#5b6661" stroke-width="2"/>'
+      +'<path class="rune-carve" d="M40 96 C26 60 32 22 72 18 L288 18 C328 22 334 60 320 96 C280 106 80 106 40 96 Z" fill="none" stroke="#d4a23a" stroke-width="2.2" stroke-linecap="round"/>'
+      +'<text class="rune-fade" x="180" y="54" text-anchor="middle" fill="#ece7dc" font-family="Georgia,serif" font-size="21" font-weight="800" letter-spacing="1">'+esc(p.name)+'</text>'
+      +'<text class="rune-fade" x="180" y="78" text-anchor="middle" fill="#d4a23a" font-size="14" font-weight="700" letter-spacing="2.2">'+rLine+'</text>'
+      +'<text class="rune-fade" x="180" y="95" text-anchor="middle" fill="#a3b0a8" font-size="9.5" letter-spacing="1.4">'+esc(p.tag.toUpperCase())+'</text>'
+      +'</svg>';
+  }
+  function renderHome(){
+    var pc=$('#progChips');
+    pc.innerHTML=PROG_ORDER.map(function(pid){ return '<button class="chip'+(pid===curProg?' on':'')+'" data-prog="'+pid+'">'+PROGRAMS[pid].name.replace(/^The /,'')+'</button>'; }).join('');
+    $$('#progChips .chip').forEach(function(c){ c.addEventListener('click',function(){ switchProgram(c.dataset.prog); }); });
+    var p=curProgram();
+    renderRunestone(p);
+    $('#progBlurb').innerHTML='<b>'+esc(p.name)+'</b> — '+esc(p.blurb);
+    var g=$('#dayGrid'); g.innerHTML='';
+    p.days.forEach(function(d){
+      var b=document.createElement('button'); b.className='daybtn '+(d.cls||'');
+      var dr=RUNES[d.dlab]?(' <span class="rune-glyph">'+RUNES[d.dlab]+'</span>'):'';
+      b.innerHTML='<span class="d">'+esc(d.dlab)+dr+'</span><div class="n">'+esc(d.short||d.name)+'</div><div class="s '+(d.cls||'')+'">'+esc(d.tag||'')+'</div>';
+      b.addEventListener('click',function(){ openDay(d.id); });
+      g.appendChild(b);
+    });
+    var hn=$('#hdrName'); if(hn) hn.textContent=p.name;
+  }
+  function switchProgram(pid){
+    if(!PROGRAMS[pid]||pid===curProg){ if(PROGRAMS[pid]) renderHome(); return; }
+    curProg=pid; cfg.program=pid; save(CFG_KEY,cfg);
+    LOG_KEY='sbk_log_v1'+progSuffix(pid);
+    STATE_KEY='sbk_state_v1'+progSuffix(pid);
+    log=load(LOG_KEY,[]); lastState=load(STATE_KEY,{});
+    renderHome();
+    if(!$('#v-log').classList.contains('hidden')) renderLog();
+    if(!$('#v-history').classList.contains('hidden')) renderHistory();
+    toast(PROGRAMS[pid].name);
+  }
+
+  var curDay=null, doneSlots={};
+  function findDay(id){ var ds=curProgram().days; for(var i=0;i<ds.length;i++){ if(ds[i].id===id) return ds[i]; } return ds[0]; }
+  function openDay(dayId){
+    var d=findDay(dayId); curDay=d.id; doneSlots={};
+    $('#dayTitle').textContent=d.name; $('#daySub').textContent=d.sub||'';
+    var list=$('#slotList'); list.innerHTML='';
+    d.slots().forEach(function(s,i){
+      var b=document.createElement('button'); b.className='slot'; b.dataset.slot=i;
+      b.innerHTML='<span class="num">'+(i+1)+'</span><span class="m"><span class="h">'+esc(s.h)+'</span><span class="sub">'+esc(s.sub)+'</span></span><span class="go">›</span>';
+      b.addEventListener('click',function(){ openRunner(d.id,s,i); });
+      list.appendChild(b);
+    });
+    show('day');
+  }
+  $('#backHome').addEventListener('click',function(){ show('home'); });
+  function markDone(idx){ doneSlots[idx]=true; var el=$('.slot[data-slot="'+idx+'"]'); if(el) el.classList.add('done'); }
+
+  /* ================= TIMER ENGINE ================= */
+  var T={raf:0, running:false, startAt:0, elapsed:0, total:0, cues:[], nextCue:0, onTick:null, onCue:null, onDone:null};
+  function stopTimer(){ T.running=false; if(T.raf) cancelAnimationFrame(T.raf); T.raf=0; keepAwake(false); var rr=$('#runner'); if(rr)rr.classList.remove('run'); }
+  function startTimer(){
+    if(T.running) return;
+    getAudioOut();
+    T.running=true; T.startAt=performance.now()-T.elapsed*1000; keepAwake(true);
+    var rr=$('#runner'); if(rr)rr.classList.add('run');
+    loop();
+  }
+  function loop(){
+    if(!T.running) return;
+    T.elapsed=(performance.now()-T.startAt)/1000;
+    if(T.total && T.elapsed>=T.total){ T.elapsed=T.total; if(T.onTick)T.onTick(); stopTimer(); doneBeep(); if(T.onDone)T.onDone(); return; }
+    while(T.nextCue<T.cues.length && T.elapsed>=T.cues[T.nextCue].t){
+      var c=T.cues[T.nextCue]; T.nextCue++; if(T.onCue)T.onCue(c);
+    }
+    if(T.onTick)T.onTick();
+    T.raf=requestAnimationFrame(loop);
+  }
+  function resetTimer(){ stopTimer(); T.elapsed=0; T.nextCue=0; }
+  function fmt(s){ s=Math.max(0,Math.floor(s)); var m=Math.floor(s/60); var ss=s%60; return m+':'+(ss<10?'0':'')+ss; }
+  function setShip(pct){ var sh=$('#longship'); if(sh) sh.style.left=Math.max(0,Math.min(100,pct))+'%'; }
+
+  /* ===== Trial ladders (Wolf / Bears / Lion) ===== */
+  function waveMinutes(k){ var s={}; if(!k||k<=0) return s; for(var i=0;i<k;i++){ s[Math.floor(i*30/k)]=1; } return s; }
+  function repOffsets(n){ var a=[]; for(var j=0;j<n;j++) a.push(Math.round(j*60/n)); return a; }
+  function buildTrial(lv){ var up=waveMinutes(lv.k), cues=[]; for(var m=0;m<30;m++){ var n=up[m]?lv.upR:lv.baseR; repOffsets(n).forEach(function(s){ cues.push({t:m*60+s, min:m+1}); }); } return cues; }
+  function trialTotal(lv){ var up=waveMinutes(lv.k), t=0; for(var m=0;m<30;m++){ t+= up[m]?lv.upR:lv.baseR; } return t; }
+  var LADDER_WOLF=[
+    {lab:'One',baseR:1,upR:1,k:0,wave:'—'},
+    {lab:'1.1',baseR:1,upR:2,k:6,wave:'⅕'},{lab:'1.2',baseR:1,upR:2,k:10,wave:'⅓'},{lab:'1.3',baseR:1,upR:2,k:15,wave:'½'},
+    {lab:'1.4',baseR:1,upR:2,k:20,wave:'⅔'},{lab:'1.5',baseR:1,upR:2,k:24,wave:'⅘'},{lab:'1.6',baseR:1,upR:2,k:27,wave:'9⁄10'},
+    {lab:'Two',baseR:2,upR:2,k:0,wave:'—'},
+    {lab:'2.1',baseR:2,upR:3,k:6,wave:'⅕'},{lab:'2.2',baseR:2,upR:3,k:10,wave:'⅓'},{lab:'2.3',baseR:2,upR:3,k:15,wave:'½'},
+    {lab:'2.4',baseR:2,upR:3,k:20,wave:'⅔'},{lab:'2.5',baseR:2,upR:3,k:24,wave:'⅘'},{lab:'2.6',baseR:2,upR:3,k:27,wave:'9⁄10'},
+    {lab:'Three',baseR:3,upR:3,k:0,wave:'—'}
+  ];
+  var LADDER_BEARS=[
+    {lab:'One',baseR:1,upR:1,k:0,wave:'—'},{lab:'1.1',baseR:1,upR:2,k:10,wave:'⅓'},{lab:'1.2',baseR:1,upR:2,k:20,wave:'⅔'},
+    {lab:'Two',baseR:2,upR:2,k:0,wave:'—'},{lab:'2.1',baseR:2,upR:3,k:10,wave:'⅓'},{lab:'2.2',baseR:2,upR:3,k:20,wave:'⅔'},
+    {lab:'Three',baseR:3,upR:3,k:0,wave:'—'}
+  ];
+  var LADDER_LION=[
+    {lab:'One',baseR:4,upR:4,k:0,wave:'—'},{lab:'1.1',baseR:4,upR:5,k:15,wave:'½'},
+    {lab:'Two',baseR:5,upR:5,k:0,wave:'—'},{lab:'2.1',baseR:5,upR:6,k:15,wave:'½'},
+    {lab:'Three',baseR:6,upR:6,k:0,wave:'—'},{lab:'3.1',baseR:6,upR:7,k:15,wave:'½'},
+    {lab:'Four',baseR:7,upR:7,k:0,wave:'—'}
+  ];
+
+  /* ===== 10-Minute Battle levels (1.0–4.5) ===== */
+  var BATTLE_PATTERNS=[
+    [0,0,0,0,0,0], // .0
+    [1,0,0,0,0,0], // .1
+    [1,0,0,1,0,0], // .2
+    [1,0,1,0,1,0], // .3
+    [1,1,0,1,1,0], // .4
+    [1,1,1,1,1,1]  // .5
+  ];
+  var BATTLE_LEVELS=[];
+  for(var bt=1;bt<=4;bt++){
+    for(var bs=0;bs<=5;bs++){
+      var pat=BATTLE_PATTERNS[bs].map(function(add){ return bt+add; });
+      var rpm=pat.reduce(function(a,b){return a+b;},0);
+      BATTLE_LEVELS.push({id:bt+'.'+bs, tier:bt, step:bs, pattern:pat, rpm:rpm});
+    }
+  }
+  function findBattleLvl(id){
+    for(var i=0;i<BATTLE_LEVELS.length;i++){ if(BATTLE_LEVELS[i].id===id) return BATTLE_LEVELS[i]; }
+    return BATTLE_LEVELS[0];
+  }
+  function buildBattlePlan(mode, singleId, segs){
+    var plan=[];
+    if(mode==='single'){
+      var lv=findBattleLvl(singleId);
+      for(var m=0;m<10;m++) plan.push(lv);
+    } else {
+      (segs||[]).forEach(function(sg){
+        var lv=findBattleLvl(sg.id);
+        var mins=Math.max(1,Math.min(10,parseInt(sg.mins,10)||1));
+        for(var k=0;k<mins && plan.length<10;k++) plan.push(lv);
+      });
+      while(plan.length<10){ plan.push(plan.length?plan[plan.length-1]:BATTLE_LEVELS[0]); }
+    }
+    var cues=[], totalReps=0;
+    for(var min=0;min<10;min++){
+      var lvM=plan[min];
+      for(var slot=0;slot<6;slot++){
+        var reps=lvM.pattern[slot];
+        totalReps+=reps;
+        cues.push({t:min*60+slot*10, min:min+1, slot:slot, reps:reps, lvl:lvM.id, pattern:lvM.pattern});
+      }
+    }
+    return {plan:plan, cues:cues, totalReps:totalReps};
+  }
+  function battleLabel(mode, singleId, segs){
+    if(mode==='single') return 'Level '+singleId;
+    return (segs||[]).map(function(s){ return s.mins+'m L'+s.id; }).join(' + ');
+  }
+
+  /* ================= RUNNER ================= */
+  var R=$('#runner');
+  function closeRunner(){ resetTimer(); R.classList.add('hidden'); R.innerHTML=''; }
+  function shell(title,sub,inner){
+    R.innerHTML='<div class="rtop"><div class="rtitle">'+esc(title)+'<small>'+esc(sub||'')+'</small></div><button class="x" id="rx" aria-label="Close">✕</button></div>'+inner;
+    R.classList.remove('hidden'); R.scrollTop=0;
+    $('#rx').addEventListener('click',closeRunner);
+  }
+  function logRow(day,movement,weight,score,time,notes){
+    log.unshift({id:Date.now(), date:new Date().toISOString().slice(0,10), day:day, movement:movement, weight:weight||'', score:score||'', time:time||'', notes:notes||''});
+    save(LOG_KEY,log);
+  }
+
+  function openRunner(day,slot,idx){
+    var type=slot.type;
+    if(type==='circuit') runCircuit(day,slot,idx);
+    else if(type==='wolf') runWolf(day,slot,idx);
+    else if(type==='battle') runBattle(day,slot,idx);
+    else if(type==='friset') runFriset(day,slot,idx);
+    else if(type==='iso5') runIso5(day,slot,idx);
+    else if(type==='delt') runDelt(day,slot,idx);
+    else if(type==='biceps') runBiceps(day,slot,idx);
+    else if(type==='triceps') runTriceps(day,slot,idx);
+    else if(type==='reps') runReps(day,slot,idx);
+    else if(type==='abs') runAbs(day,slot,idx);
+    else if(type==='neck') runNeck(day,slot,idx);
+    else if(type==='elk') runElk(day,idx,false);
+    else if(type==='sandpick') runSandbagPick(day,slot,idx);
+    else if(type==='sbamrap') runSbAmrap(day,slot,idx);
+    else if(type==='fhfri') runFhFri(day,slot,idx);
+    else if(type==='isoamrap') runIsoAmrap(day,slot,idx);
+  }
+
+  /* ---- generic interval runner (Wolf / Bears / Lion) ---- */
+  function intervalRunner(opts){
+    var prior=getState(opts.movementName);
+    var lad=opts.ladder||null;
+    var lvlIdx=(prior&&lad&&typeof prior.levelIdx==='number'&&prior.levelIdx<lad.length)?prior.levelIdx:0;
+    var st={levelIdx:lvlIdx, reps:0};
+    var lastTickSec=0;
+    function rebuild(){
+      resetTimer();
+      T.total=opts.totalMin*60;
+      if(lad){ T.cues=buildTrial(lad[st.levelIdx]); }
+      else {
+        T.cues=[];
+        for(var m=0;m<opts.totalMin;m++) T.cues.push({t:m*60, min:m+1});
+      }
+      st.reps=0; render();
+    }
+    var inner=''
+      + '<div class="cue" id="cueBox"><div class="big" id="cueBig">Ready</div><div class="lil" id="cueLil">Press start</div></div>'
+      + '<div class="clock" id="clk">'+fmt(opts.totalMin*60)+'</div>'
+      + '<div class="subclock" id="subclk"></div>'
+      + '<div class="bar int"><i id="barInt"></i></div>'
+      + '<div class="ship-wrap">'+LONGSHIP_SVG+'<div class="bar"><i id="barTot"></i></div></div>'
+      + '<div class="barlab"><span id="lblReps">0 reps</span><span id="lblTot">0:00 / '+fmt(opts.totalMin*60)+'</span></div>'
+      + '<div class="cfg" id="cfgBox"></div>'
+      + '<div class="btns2" style="margin-top:10px"><button class="btn" id="startBtn">Start</button><button class="btn sec" id="resetBtn">Reset</button></div>'
+      + '<button class="btn ghost" id="logBtn" style="margin-top:8px">Finish &amp; log</button>'
+      + (opts.help?('<div class="note">'+opts.help+'</div>'):'');
+    shell(opts.title,opts.sub,inner);
+
+    function renderCfg(){
+      var c=$('#cfgBox');
+      if(lad){
+        var cur=lad[st.levelIdx];
+        var info = cur.k
+          ? ('Base '+cur.baseR+'/min · wave '+cur.wave+' upgraded to '+cur.upR+'/min · '+trialTotal(cur)+' reps')
+          : (cur.baseR+' rep'+(cur.baseR>1?'s':'')+'/min across all 30 min · '+trialTotal(cur)+' reps');
+        var h='<span class="lab">Level</span>'
+          +'<select id="lvlSel" style="margin-top:6px">'+lad.map(function(l,i){return '<option value="'+i+'"'+(i===st.levelIdx?' selected':'')+'>Level '+l.lab+' · '+trialTotal(l)+' reps</option>';}).join('')+'</select>'
+          +'<p class="small muted" style="margin:7px 0 0">'+info+'</p>';
+        if(prior){ h+='<p class="small" style="margin:8px 0 0;color:var(--weld)">Last time: Level '+((lad[Math.min(prior.levelIdx||0,lad.length-1)]||{}).lab||'')+' → <b>'+(prior.reps||0)+' reps</b></p>'; }
+        c.innerHTML=h;
+        var ls=$('#lvlSel'); if(ls) ls.addEventListener('change',function(){ st.levelIdx=+ls.value; rebuild(); });
+      } else {
+        c.innerHTML=prior?('<p class="small" style="margin:0;color:var(--weld)">Last time: <b>'+(prior.reps||0)+' reps</b></p>'):'';
+      }
+    }
+    function render(){
+      renderCfg();
+      var pct=T.total?(T.elapsed/T.total*100):0;
+      $('#clk').textContent=fmt(T.total-T.elapsed);
+      $('#barTot').style.width=pct+'%';
+      setShip(pct);
+      $('#lblReps').textContent=st.reps+' / '+T.cues.length+' reps';
+      $('#lblTot').textContent=fmt(T.elapsed)+' / '+fmt(T.total);
+      $('#subclk').textContent='';
+    }
+    T.onTick=function(){
+      $('#clk').textContent=fmt(T.total-T.elapsed);
+      var prev = T.nextCue>0 ? T.cues[T.nextCue-1].t : 0;
+      var next = T.nextCue<T.cues.length ? T.cues[T.nextCue].t : T.total;
+      var span = next-prev || 1;
+      var pct=(T.elapsed/T.total*100);
+      $('#barInt').style.width=Math.min(100,((T.elapsed-prev)/span*100))+'%';
+      $('#barTot').style.width=pct+'%';
+      setShip(pct);
+      $('#lblTot').textContent=fmt(T.elapsed)+' / '+fmt(T.total);
+      var nx=T.nextCue<T.cues.length?T.cues[T.nextCue]:null;
+      var secsLeft=Math.max(0,Math.ceil(next-T.elapsed));
+      $('#subclk').innerHTML = nx ? (secsLeft+'<span class="cap">seconds to next rep</span>') : 'GO — final rep';
+      if(cfg.countdown && nx && T.running && secsLeft>=1 && secsLeft<=2 && secsLeft!==lastTickSec){ tickBeep(secsLeft); lastTickSec=secsLeft; }
+    };
+    T.onCue=function(c){
+      st.reps++; lastTickSec=0;
+      var box=$('#cueBox'); box.classList.add('flash');
+      $('#cueBig').textContent=opts.cueText(c.min, st);
+      $('#cueLil').textContent='minute '+c.min+' · rep '+st.reps;
+      $('#lblReps').textContent=st.reps+' / '+T.cues.length+' reps';
+      cueBeep(true);
+      setTimeout(function(){ box.classList.remove('flash'); },260);
+    };
+    T.onDone=function(){ $('#cueBig').textContent='Done — complete'; $('#cueLil').textContent=st.reps+' reps'; $('#startBtn').textContent='Start'; };
+    $('#startBtn').addEventListener('click',function(){
+      if(T.running){ stopTimer(); this.textContent='Resume'; } else { startTimer(); this.textContent='Pause'; }
+    });
+    $('#resetBtn').addEventListener('click',function(){ rebuild(); $('#startBtn').textContent='Start'; $('#cueBig').textContent='Ready'; $('#cueLil').textContent='Press start'; });
+    $('#logBtn').addEventListener('click',function(){
+      stopTimer();
+      var noteTxt = lad ? ('Level '+lad[st.levelIdx].lab) : 'EMOM';
+      logRow(opts.day, opts.movementName, opts.weight||'', st.reps+' reps', fmt(T.elapsed), noteTxt);
+      setState(opts.movementName, lad ? {levelIdx:st.levelIdx, reps:st.reps} : {reps:st.reps});
+      if(opts.friAdvance) advanceFri();
+      markDone(opts.idx); closeRunner(); toast('Logged '+opts.movementName+' — '+st.reps+' reps');
+    });
+    rebuild();
+  }
+
+  function runWolf(day,slot,idx){
+    intervalRunner({
+      title:'Rite of the Wolf', sub:'ᚢᛚᚠᚱ · Power endurance · '+(wt('wolf')||'your Wolf bag'),
+      totalMin:30, movementName:'Wolf', weight:cfg.weights.wolf, idx:idx, day:day,
+      ladder:LADDER_WOLF,
+      cueText:function(){ return 'Explode — 1 rep'; },
+      help:'One <b>explosive</b> extension per cue (ground → lap → chest → down). Alternate bear-hug / horizontal each session.'
+    });
+  }
+  function runBears(day,idx,advance){
+    intervalRunner({
+      title:'Where Bears Walk', sub:'ᛒᛁᛅᚱᚾ · Heavy · '+(wt('bears')||'2× Wolf'),
+      totalMin:30, movementName:'Bears (lap-to-chest)', weight:cfg.weights.bears, idx:idx, day:day, friAdvance:advance,
+      ladder:LADDER_BEARS,
+      cueText:function(){ return 'Lap → chest'; },
+      help:'Platform lap-to-chest. Climbs in thirds: One = 1 rep/min (30) up to Three = 3 rep/min (90).'
+    });
+  }
+  function runLion(day,idx,advance){
+    intervalRunner({
+      title:'Trial of the Mountain Lion', sub:'ᛚᛁᚢᚾ · Medium · '+(wt('lion')||'1.5× Wolf'),
+      totalMin:30, movementName:'Lion (lap-to-chest)', weight:cfg.weights.lion, idx:idx, day:day, friAdvance:advance,
+      ladder:LADDER_LION,
+      cueText:function(){ return 'Lap → chest'; },
+      help:'Platform lap-to-chest. Climbs in halves: One = 4 rep/min (120) up to Four = 7 rep/min (210).'
+    });
+  }
+
+  /* ---- 10-Minute Battle (Levels 1.0–4.5 + Combine levels) ---- */
+  function runBattle(day,slot,idx){
+    var ex=['Dips','Pull-ups','Pike push-ups','Rows'];
+    var pickHtml='<div class="cue"><div class="big">10-Minute Battle</div><div class="lil">Pick today\'s exercise</div></div>'
+      +'<div class="chips" id="bex" style="margin:4px 0 10px">'
+      + ex.map(function(e,i){return '<button class="chip'+(i===0?' on':'')+'" data-e="'+esc(e)+'">'+esc(e)+'</button>';}).join('')
+      +'</div><button class="btn" id="bgo">Continue</button>';
+    shell('10-Minute Battle','Levels 1.0–4.5 · combine levels',pickHtml);
+    var chosen=ex[0];
+    $$('#bex .chip').forEach(function(c){
+      c.addEventListener('click',function(){
+        chosen=c.dataset.e;
+        $$('#bex .chip').forEach(function(x){x.classList.toggle('on',x===c);});
+      });
+    });
+    $('#bgo').addEventListener('click',function(){ openBattleRunner(day, chosen, idx); });
+  }
+
+  function openBattleRunner(day, chosen, idx){
+    var mName='Battle: '+chosen;
+    var prior=getState(mName);
+    var st={
+      mode:(prior&&prior.mode==='combine')?'combine':'single',
+      singleId:(prior&&prior.singleId)?prior.singleId:'1.0',
+      segs:(prior&&Array.isArray(prior.segs)&&prior.segs.length)?prior.segs.map(function(s){return {id:s.id,mins:s.mins};}):[{id:'1.3',mins:5},{id:'1.2',mins:5}],
+      repsDone:0,
+      planned:60,
+      plan:[],
+      lastTickSec:0
+    };
+
+    var inner=''
+      + '<div class="cue" id="cueBox"><div class="big" id="cueBig">Ready</div><div class="lil" id="cueLil">Press start</div></div>'
+      + '<div class="slot-strip" id="slotStrip"></div>'
+      + '<div class="battle-meta" id="battleMeta"></div>'
+      + '<div class="clock" id="clk">10:00</div>'
+      + '<div class="subclock" id="subclk"></div>'
+      + '<div class="bar int"><i id="barInt"></i></div>'
+      + '<div class="ship-wrap">'+LONGSHIP_SVG+'<div class="bar"><i id="barTot"></i></div></div>'
+      + '<div class="barlab"><span id="lblReps">0 / 60 reps</span><span id="lblTot">0:00 / 10:00</span></div>'
+      + '<div class="cfg" id="cfgBox"></div>'
+      + '<div class="btns2" style="margin-top:10px"><button class="btn" id="startBtn">Start</button><button class="btn sec" id="resetBtn">Reset</button></div>'
+      + '<button class="btn ghost" id="logBtn" style="margin-top:8px">Finish &amp; log</button>'
+      + '<div class="note">Six 10-second slots per minute. Use <b>Combine levels</b> to split the 10 minutes across multiple levels (e.g. 5 min L1.3 + 5 min L1.2).</div>';
+    shell('10-Min Battle · '+chosen,'6 slots per minute · 10:00',inner);
+
+    function renderSlotStrip(pattern, activeSlot){
+      var ss=$('#slotStrip'); if(!ss) return;
+      ss.innerHTML=pattern.map(function(r,i){
+        return '<div class="sbox'+(i===activeSlot?' active':'')+'"><div class="sv">'+r+'</div><div class="sk">'+(i*10)+'s</div></div>';
+      }).join('');
+    }
+    function segTotalMins(){
+      return st.segs.reduce(function(sum,s){return sum+(parseInt(s.mins,10)||0);},0);
+    }
+    function renderCfg(){
+      var c=$('#cfgBox'); if(!c) return;
+      var optsHtml=function(selId){
+        return BATTLE_LEVELS.map(function(lv){
+          return '<option value="'+lv.id+'"'+(lv.id===selId?' selected':'')+'>L'+lv.id+' ('+lv.pattern.join(' ')+' · '+lv.rpm+'/m)</option>';
+        }).join('');
+      };
+      var h='<div class="chips" style="margin-bottom:8px">'
+        +'<button class="chip'+(st.mode==='single'?' on':'')+'" id="bmSingle">Single level</button>'
+        +'<button class="chip'+(st.mode==='combine'?' on':'')+'" id="bmCombine">Combine levels</button>'
+        +'</div>';
+      if(st.mode==='single'){
+        h+='<label class="f" style="margin-top:2px"><span class="lab">Level</span><select id="bLvlSel">'+optsHtml(st.singleId)+'</select></label>';
+      } else {
+        var sm=segTotalMins();
+        h+='<div id="segWrap">';
+        st.segs.forEach(function(sg,i){
+          h+='<div class="seg-row">'
+            +'<select data-si="'+i+'" class="segLvl">'+optsHtml(sg.id)+'</select>'
+            +'<input data-si="'+i+'" class="segMin" type="number" min="1" max="10" inputmode="numeric" value="'+sg.mins+'" title="minutes">'
+            +'<button class="chip segDel" data-si="'+i+'">✕</button>'
+            +'</div>';
+        });
+        h+='</div>'
+          +'<div class="row" style="justify-content:space-between;margin-top:8px">'
+          +'<button class="chip" id="addSeg">+ Add segment</button>'
+          +'<span class="small" style="color:'+(sm===10?'var(--weld)':'var(--madder)')+'">Total: '+sm+' / 10 min</span>'
+          +'</div>';
+      }
+      if(prior&&prior.reps!==undefined){
+        h+='<p class="small" style="margin:8px 0 0;color:var(--weld)">Last time: '+esc(prior.label||'')+' → <b>'+prior.reps+' reps</b></p>';
+      }
+      c.innerHTML=h;
+
+      $('#bmSingle').addEventListener('click',function(){ st.mode='single'; rebuild(); });
+      $('#bmCombine').addEventListener('click',function(){ st.mode='combine'; rebuild(); });
+      var ls=$('#bLvlSel');
+      if(ls) ls.addEventListener('change',function(){ st.singleId=ls.value; rebuild(); });
+      $$('.segLvl').forEach(function(sel){
+        sel.addEventListener('change',function(){ st.segs[+sel.dataset.si].id=sel.value; rebuild(); });
+      });
+      $$('.segMin').forEach(function(inp){
+        inp.addEventListener('input',function(){ st.segs[+inp.dataset.si].mins=Math.max(1,Math.min(10,parseInt(inp.value,10)||1)); rebuild(true); });
+      });
+      $$('.segDel').forEach(function(btn){
+        btn.addEventListener('click',function(){
+          if(st.segs.length>1){ st.segs.splice(+btn.dataset.si,1); rebuild(); }
+        });
+      });
+      var add=$('#addSeg');
+      if(add) add.addEventListener('click',function(){
+        var rem=Math.max(1,10-segTotalMins());
+        st.segs.push({id:'1.0',mins:rem});
+        rebuild();
+      });
+    }
+    function rebuild(skipCfg){
+      resetTimer();
+      var bp=buildBattlePlan(st.mode, st.singleId, st.segs);
+      st.plan=bp.plan;
+      st.planned=bp.totalReps;
+      st.repsDone=0;
+      st.lastTickSec=0;
+      T.total=600;
+      T.cues=bp.cues;
+      if(!skipCfg) renderCfg();
+      renderSlotStrip(st.plan[0].pattern, -1);
+      $('#battleMeta').textContent=battleLabel(st.mode, st.singleId, st.segs)+' · '+st.planned+' total reps';
+      $('#clk').textContent='10:00';
+      $('#subclk').textContent='';
+      $('#barInt').style.width='0%';
+      $('#barTot').style.width='0%';
+      setShip(0);
+      $('#lblReps').textContent='0 / '+st.planned+' reps';
+      $('#lblTot').textContent='0:00 / 10:00';
+      $('#startBtn').textContent='Start';
+    }
+
+    T.onTick=function(){
+      $('#clk').textContent=fmt(T.total-T.elapsed);
+      var prev = T.nextCue>0 ? T.cues[T.nextCue-1].t : 0;
+      var next = T.nextCue<T.cues.length ? T.cues[T.nextCue].t : T.total;
+      var span = next-prev || 1;
+      var pct=(T.elapsed/T.total*100);
+      $('#barInt').style.width=Math.min(100,((T.elapsed-prev)/span*100))+'%';
+      $('#barTot').style.width=pct+'%';
+      setShip(pct);
+      $('#lblTot').textContent=fmt(T.elapsed)+' / 10:00';
+      var nx=T.nextCue<T.cues.length?T.cues[T.nextCue]:null;
+      var secsLeft=Math.max(0,Math.ceil(next-T.elapsed));
+      $('#subclk').innerHTML = nx ? (secsLeft+'<span class="cap">next: '+nx.reps+' rep'+(nx.reps>1?'s':'')+'</span>') : 'Final slot';
+      if(cfg.countdown && nx && T.running && secsLeft>=1 && secsLeft<=2 && secsLeft!==st.lastTickSec){ tickBeep(secsLeft); st.lastTickSec=secsLeft; }
+    };
+    T.onCue=function(c){
+      st.repsDone+=c.reps; st.lastTickSec=0;
+      var box=$('#cueBox'); box.classList.add('flash');
+      $('#cueBig').textContent=chosen+' — '+c.reps+' rep'+(c.reps>1?'s':'');
+      $('#cueLil').textContent='min '+c.min+'/10 · L'+c.lvl+' · slot '+(c.slot+1)+'/6';
+      $('#lblReps').textContent=st.repsDone+' / '+st.planned+' reps';
+      renderSlotStrip(c.pattern, c.slot);
+      cueBeep(true);
+      setTimeout(function(){ box.classList.remove('flash'); },260);
+    };
+    T.onDone=function(){
+      $('#cueBig').textContent='Battle complete!';
+      $('#cueLil').textContent=st.repsDone+' total reps';
+      $('#startBtn').textContent='Start';
+    };
+    $('#startBtn').addEventListener('click',function(){
+      if(T.running){ stopTimer(); this.textContent='Resume'; } else { startTimer(); this.textContent='Pause'; }
+    });
+    $('#resetBtn').addEventListener('click',function(){ rebuild(); $('#cueBig').textContent='Ready'; $('#cueLil').textContent='Press start'; });
+    $('#logBtn').addEventListener('click',function(){
+      stopTimer();
+      var lbl=battleLabel(st.mode, st.singleId, st.segs);
+      logRow(day, mName, '', st.repsDone+' reps', fmt(T.elapsed), lbl);
+      setState(mName, {mode:st.mode, singleId:st.singleId, segs:st.segs, reps:st.repsDone, label:lbl});
+      markDone(idx); closeRunner(); toast('Logged '+mName+' — '+st.repsDone+' reps');
+    });
+    rebuild();
+  }
+
+  /* ---- Friday / sandbag pickers ---- */
+  function runFriset(day,slot,idx){
+    var fc=friCycle(); var upNext=FRIROT[fc.pos];
+    var mk=function(k){return '<button class="chip'+(k===upNext?' on':'')+'" data-f="'+k+'">'+FRILAB[k]+'</button>';};
+    shell('Strength-endurance day','Friday · ᚠᚱᛁᚴ',
+      '<div class="cue"><div class="big">Friday set</div><div class="lil">Elk → Bear → Elk → Lion</div></div>'
+      +'<p class="small" style="margin:2px 0 8px;color:var(--weld)">Up next: <b>'+FRILAB[upNext]+'</b></p>'
+      +'<div class="chips" id="fex" style="margin:0 0 10px">'+mk('elk')+mk('bear')+mk('lion')+'</div>'
+      +'<button class="btn" id="fgo">Continue</button>');
+    var f=upNext;
+    $$('#fex .chip').forEach(function(c){c.addEventListener('click',function(){f=c.dataset.f;$$('#fex .chip').forEach(function(x){x.classList.toggle('on',x===c);});});});
+    $('#fgo').addEventListener('click',function(){
+      if(f==='elk') return runElk(day,idx,true);
+      if(f==='bear') return runBears(day,idx,true);
+      return runLion(day,idx,true);
+    });
+  }
+  var SBLAB={wolf:'Rite of the Wolf',elk:'March of the Elk',bear:'Where Bears Walk',lion:'Trial of the Mountain Lion'};
+  function runSandbagPick(day,slot,idx){
+    var opts=slot.options||['wolf','elk','bear','lion'];
+    var rot=getState('sandbagRot')||{i:0}; var nextK=opts[rot.i%opts.length];
+    var mk=function(k){return '<button class="chip'+(k===nextK?' on':'')+'" data-f="'+k+'">'+SBLAB[k]+'</button>';};
+    shell('Sandbag workout','Rotate the sagas',
+      '<div class="cue"><div class="big">Sandbag set</div><div class="lil">30-minute set</div></div>'
+      +'<div class="chips" id="sbx" style="margin:4px 0 10px">'+opts.map(mk).join('')+'</div>'
+      +'<button class="btn" id="sbgo">Continue</button>');
+    var f=nextK;
+    $$('#sbx .chip').forEach(function(c){c.addEventListener('click',function(){f=c.dataset.f;$$('#sbx .chip').forEach(function(x){x.classList.toggle('on',x===c);});});});
+    $('#sbgo').addEventListener('click',function(){
+      setState('sandbagRot',{i:(opts.indexOf(f)+1)%opts.length});
+      if(f==='wolf') return runWolf(day,slot,idx);
+      if(f==='elk') return runElk(day,idx,false);
+      if(f==='bear') return runBears(day,idx,false);
+      return runLion(day,idx,false);
+    });
+  }
+  function runSbAmrap(day,slot,idx){
+    var name=slot.movement||slot.h; var prior=getState(name);
+    var weight=slot.weightKey?(cfg.weights[slot.weightKey]||''):'';
+    var mins=slot.mins||30; var st={reps:0};
+    var inner=''
+      +'<div class="cue" id="cueBox"><div class="big" id="cueBig">'+fmt(mins*60)+'</div><div class="lil" id="cueLil">'+(prior&&prior.reps?('last: '+prior.reps+' reps — beat it'):'as many quality reps as you can')+'</div></div>'
+      +'<div class="ship-wrap">'+LONGSHIP_SVG+'<div class="bar"><i id="barTot"></i></div></div>'
+      +'<div class="counters"><div class="ct"><div class="v" id="ctReps">0</div><div class="k">reps</div></div><div class="ct"><div class="v" id="ctPace">–</div><div class="k">reps / min</div></div></div>'
+      +'<button class="btn big-tap" id="repBtn">＋ Rep</button>'
+      +'<div class="btns2" style="margin-top:8px"><button class="btn sec" id="startBtn">Start</button><button class="btn ghost" id="minusBtn">– Rep</button></div>'
+      +'<button class="btn ghost" id="logBtn" style="margin-top:8px">Finish &amp; log</button>';
+    shell(slot.h,(weight?weight+' lb':(mins+'-min AMRAP')),inner);
+    resetTimer(); T.total=mins*60; T.cues=[];
+    T.onTick=function(){ var pct=Math.min(100,T.elapsed/T.total*100); $('#cueBig').textContent=fmt(Math.max(0,T.total-T.elapsed)); $('#barTot').style.width=pct+'%'; setShip(pct); if(st.reps>0&&T.elapsed>0)$('#ctPace').textContent=(st.reps/(T.elapsed/60)).toFixed(1); };
+    T.onDone=function(){ $('#cueBig').textContent='Time'; };
+    $('#startBtn').addEventListener('click',function(){ if(T.running){stopTimer();this.textContent='Resume';}else{startTimer();this.textContent='Pause';} });
+    $('#repBtn').addEventListener('click',function(){ if(!T.running){startTimer();$('#startBtn').textContent='Pause';} st.reps++; $('#ctReps').textContent=st.reps; cueBeep(false); });
+    $('#minusBtn').addEventListener('click',function(){ if(st.reps>0)st.reps--; $('#ctReps').textContent=st.reps; });
+    $('#logBtn').addEventListener('click',function(){ stopTimer(); logRow(day,name,weight,st.reps+' reps',fmt(T.elapsed),mins+'-min AMRAP'); setState(name,{reps:st.reps}); markDone(idx); closeRunner(); toast('Logged '+name); });
+  }
+  function runFhFri(day,slot,idx){
+    var opts=['elk','bear','lion']; var rot=getState('fhFri')||{i:0}; var nextK=opts[rot.i%opts.length];
+    var mk=function(k){return '<button class="chip'+(k===nextK?' on':'')+'" data-f="'+k+'">'+SBLAB[k]+'</button>';};
+    shell('Strength-endurance day','The First Hunt',
+      '<div class="cue"><div class="big">Strength-endurance</div><div class="lil">Elk → Bear → Lion</div></div>'
+      +'<div class="chips" id="fhx" style="margin:4px 0 10px">'+opts.map(mk).join('')+'</div>'
+      +'<button class="btn" id="fhgo">Continue</button>');
+    var f=nextK;
+    $$('#fhx .chip').forEach(function(c){c.addEventListener('click',function(){f=c.dataset.f;$$('#fhx .chip').forEach(function(x){x.classList.toggle('on',x===c);});});});
+    $('#fhgo').addEventListener('click',function(){
+      setState('fhFri',{i:(opts.indexOf(f)+1)%opts.length});
+      if(f==='elk') return runElk(day,idx,false);
+      if(f==='bear') return intervalRunner({title:'Where Bears Walk',sub:'1-rep EMOM',totalMin:30,movementName:'Bears (lap-to-chest)',weight:cfg.weights.bears,idx:idx,day:day,cueText:function(){return 'Lap → chest';}});
+      return runSbAmrap(day,{h:'Trial of the Mountain Lion',movement:'Lion (lap-to-chest)',weightKey:'lion',mins:30},idx);
+    });
+  }
+  function runIsoAmrap(day,slot,idx){
+    countdownRunner({title:slot.h,sub:(slot.mins||10)+'-minute max reps',secs:(slot.mins||10)*60,day:day,idx:idx,movementName:slot.h,withWeight:true});
+  }
+
+  /* ---- March of the Elk (with distance in meters) ---- */
+  function runElk(day,idx,advance){
+    var doAdv=(advance!==false);
+    var prevE=getState('March of the Elk');
+    var st={
+      rest:(prevE&&prevE.rest)?prevE.rest:45,
+      dist:(prevE&&prevE.dist)?prevE.dist:'',
+      side:'RIGHT', laps:0, elapsed:0, resting:false, restLeft:0
+    };
+    var inner=''
+      +'<div class="cue" id="cueBox"><div class="big" id="cueBig">Carry '+st.side+'</div><div class="lil" id="cueLil">Tap "carry done" when your lap is finished</div></div>'
+      +'<div class="clock small" id="clk">0:00</div><div class="subclock" id="sub">total time · 30 min target</div>'
+      +'<div class="ship-wrap">'+LONGSHIP_SVG+'<div class="bar"><i id="barTot"></i></div></div>'
+      +'<div class="counters"><div class="ct"><div class="v" id="ctLaps">0</div><div class="k">carries</div></div><div class="ct"><div class="v" id="ctDist">0 m</div><div class="k">total distance</div></div></div>'
+      +'<label class="f"><span class="lab">Distance per lap (meters)</span><input id="distIn" type="number" min="1" inputmode="decimal" placeholder="e.g. 25" value="'+esc(st.dist)+'"></label>'
+      +'<label class="f"><span class="lab">Rest between carries (<span id="restVal">'+st.rest+'s</span>)</span><input type="range" min="20" max="45" step="5" value="'+st.rest+'" id="restR"></label>'
+      +'<button class="btn big-tap" id="carryBtn" style="margin-top:10px">Carry done → rest</button>'
+      +'<div class="btns2" style="margin-top:8px"><button class="btn sec" id="startBtn">Start clock</button><button class="btn ghost" id="logBtn">Finish &amp; log</button></div>'
+      +'<div class="note">Alternate shoulders each carry. Enter meters per lap to track your total distance.</div>';
+    shell('March of the Elk','ᛅᛚᚴᛦ · Shoulder carry · '+(wt('wolf')||'Wolf bag'),inner);
+    if(prevE&&prevE.laps){
+      $('#sub').innerHTML='last: <b>'+prevE.laps+' carries</b> @ '+(prevE.rest||45)+'s rest'+(prevE.dist?(' · '+prevE.dist+' m/lap'):'');
+    }
+    var run=false, t0=0, rInt=0, rafId=0;
+    function updateDist(){
+      var d=parseFloat($('#distIn').value)||0;
+      $('#ctDist').textContent=Math.round(st.laps*d)+' m';
+    }
+    $('#distIn').addEventListener('input',updateDist);
+    $('#restR').addEventListener('input',function(){ st.rest=+this.value; $('#restVal').textContent=st.rest+'s'; });
+    function tick(){
+      if(!run) return;
+      st.elapsed=(performance.now()-t0)/1000;
+      var pct=Math.min(100,st.elapsed/1800*100);
+      $('#clk').textContent=fmt(st.elapsed);
+      $('#barTot').style.width=pct+'%';
+      setShip(pct);
+      if(st.resting){
+        var left=Math.ceil(st.restLeft-(performance.now()-rInt)/1000);
+        if(left<=0){ st.resting=false; $('#cueBig').textContent='Carry '+st.side; $('#cueLil').textContent='go — then tap when the lap is done'; cueBeep(true); }
+        else { $('#cueLil').textContent='rest — carry '+st.side+' in '+left+'s'; }
+      }
+      rafId=requestAnimationFrame(tick);
+    }
+    $('#startBtn').addEventListener('click',function(){
+      if(!run){ run=true; getAudioOut(); t0=performance.now()-st.elapsed*1000; keepAwake(true); tick(); this.textContent='Pause'; }
+      else { run=false; cancelAnimationFrame(rafId); keepAwake(false); this.textContent='Resume'; }
+    });
+    $('#carryBtn').addEventListener('click',function(){
+      if(!run){ run=true; getAudioOut(); t0=performance.now(); keepAwake(true); tick(); $('#startBtn').textContent='Pause'; }
+      st.laps++; $('#ctLaps').textContent=st.laps; updateDist();
+      st.side=st.side==='RIGHT'?'LEFT':'RIGHT';
+      st.resting=true; st.restLeft=st.rest; rInt=performance.now();
+      $('#cueBig').textContent='Rest '+st.rest+'s'; cueBeep(false);
+    });
+    $('#logBtn').addEventListener('click',function(){
+      run=false; cancelAnimationFrame(rafId); keepAwake(false);
+      var dStr=$('#distIn').value.trim();
+      var dNum=parseFloat(dStr)||0;
+      var totM=Math.round(st.laps*dNum);
+      var notes=st.rest+'s rest'+(dNum?(' · '+dNum+'m/lap · '+totM+'m total'):'');
+      logRow(day,'March of the Elk',cfg.weights.wolf||'',st.laps+' carries',fmt(st.elapsed),notes);
+      setState('March of the Elk',{laps:st.laps,rest:st.rest,dist:dStr,totalM:totM});
+      if(doAdv) advanceFri();
+      markDone(idx); closeRunner(); toast('Logged Elk — '+st.laps+' carries'+(dNum?' ('+totM+' m)':''));
+    });
+  }
+
+  /* ---- 5-min isolation (Rear delts, Delts, Biceps, Triceps) with weight tracking ---- */
+  function countdownRunner(o){
+    var priorC=getState(o.movementName);
+    var lastW=(priorC&&priorC.weight)?priorC.weight:'';
+    var inner=''
+      +'<div class="cue" id="cueBox"><div class="big" id="cueBig">'+fmt(o.secs)+'</div><div class="lil">max reps — go hard, keep form</div></div>'
+      +'<div class="ship-wrap">'+LONGSHIP_SVG+'<div class="bar"><i id="barTot"></i></div></div>'
+      +'<div class="btns2" style="margin-top:10px"><button class="btn" id="startBtn">Start</button><button class="btn sec" id="resetBtn">Reset</button></div>'
+      +(o.withWeight?('<label class="f"><span class="lab">Weight used</span><input id="wtIn" placeholder="e.g. 12 kg / 25 lb" value="'+esc(lastW)+'"></label>'):'')
+      +'<label class="f"><span class="lab">Reps completed</span><input id="repIn" inputmode="numeric" placeholder="'+(priorC&&priorC.reps?('last: '+priorC.reps+' — beat it'):'total reps')+'"></label>'
+      +'<button class="btn ghost" id="logBtn" style="margin-top:8px">Finish &amp; log</button>'
+      +(o.help?('<div class="note">'+o.help+'</div>'):'');
+    shell(o.title,o.sub,inner);
+    resetTimer(); T.total=o.secs; T.cues=[];
+    T.onTick=function(){ var pct=(T.elapsed/T.total*100); $('#cueBig').textContent=fmt(T.total-T.elapsed); $('#barTot').style.width=pct+'%'; setShip(pct); };
+    T.onDone=function(){ $('#cueBig').textContent='Time'; };
+    $('#startBtn').addEventListener('click',function(){ if(T.running){stopTimer();this.textContent='Resume';}else{startTimer();this.textContent='Pause';} });
+    $('#resetBtn').addEventListener('click',function(){ resetTimer(); $('#cueBig').textContent=fmt(o.secs); $('#barTot').style.width='0%'; setShip(0); $('#startBtn').textContent='Start'; });
+    $('#logBtn').addEventListener('click',function(){
+      stopTimer();
+      var r=$('#repIn').value.trim();
+      var w=o.withWeight&&$('#wtIn')?$('#wtIn').value.trim():'';
+      logRow(o.day,o.movementName,w,r?r+' reps':'',fmt(T.elapsed),'');
+      setState(o.movementName,{reps:r?(parseInt(r,10)||r):(priorC&&priorC.reps?priorC.reps:''),weight:w});
+      markDone(o.idx); closeRunner(); toast('Logged '+o.movementName);
+    });
+  }
+
+  function runIso5(day,slot,idx){
+    countdownRunner({
+      title:slot.h, sub:'5-minute max reps', secs:300, day:day, idx:idx,
+      movementName:slot.h, withWeight:true,
+      help:'Max reps in 5 minutes. Build to '+(slot.target||100)+', then add weight.'
+    });
+  }
+  function runDelt(day,slot,idx){
+    if(slot.which==='front'||slot.which==='side'){
+      var nm=slot.which==='front'?'Front delts':'Side delts';
+      return countdownRunner({title:nm,sub:'5-minute max reps',secs:300,day:day,idx:idx,movementName:nm,withWeight:true,help:'Build to 100 reps in 5 min, then add weight.'});
+    }
+    shell('Delts','5-minute max reps',
+      '<div class="cue"><div class="big">Delts</div><div class="lil">Front or Side today?</div></div>'
+      +'<div class="chips" id="dvx" style="margin:4px 0 10px">'
+      +'<button class="chip on" data-v="front">Front delts</button>'
+      +'<button class="chip" data-v="side">Side delts</button>'
+      +'</div><button class="btn" id="dvgo">Continue</button>');
+    var v='front';
+    $$('#dvx .chip').forEach(function(c){c.addEventListener('click',function(){v=c.dataset.v;$$('#dvx .chip').forEach(function(x){x.classList.toggle('on',x===c);});});});
+    $('#dvgo').addEventListener('click',function(){
+      var nm=v==='front'?'Front delts':'Side delts';
+      countdownRunner({title:nm,sub:'5-minute max reps',secs:300,day:day,idx:idx,movementName:nm,withWeight:true,help:'Build to 100 reps in 5 min, then add weight.'});
+    });
+  }
+  function runBiceps(day,slot,idx){
+    shell('Biceps','5-minute max reps',
+      '<div class="cue"><div class="big">Biceps</div><div class="lil">Which variation today?</div></div>'
+      +'<div class="chips" id="bvx" style="margin:4px 0 10px">'
+      +'<button class="chip on" data-v="pump">Pump · to 100</button>'
+      +'<button class="chip" data-v="stretch">Stretch · to 50</button>'
+      +'</div><button class="btn" id="bvgo">Continue</button>');
+    var v='pump';
+    $$('#bvx .chip').forEach(function(c){c.addEventListener('click',function(){v=c.dataset.v;$$('#bvx .chip').forEach(function(x){x.classList.toggle('on',x===c);});});});
+    $('#bvgo').addEventListener('click',function(){
+      countdownRunner({title:'Biceps · '+(v==='pump'?'Pump':'Stretch'),sub:'5-minute max reps',secs:300,day:day,idx:idx,movementName:'Biceps ('+v+')',withWeight:true});
+    });
+  }
+  function runTriceps(day,slot,idx){
+    shell('Triceps','5-minute max reps',
+      '<div class="cue"><div class="big">Triceps</div><div class="lil">Which variation today?</div></div>'
+      +'<div class="chips" id="tvx" style="margin:4px 0 10px">'
+      +'<button class="chip on" data-v="extension">Extension · to 50</button>'
+      +'<button class="chip" data-v="pushdown">Pushdown · to 100</button>'
+      +'</div><button class="btn" id="tvgo">Continue</button>');
+    var v='extension';
+    $$('#tvx .chip').forEach(function(c){c.addEventListener('click',function(){v=c.dataset.v;$$('#tvx .chip').forEach(function(x){x.classList.toggle('on',x===c);});});});
+    $('#tvgo').addEventListener('click',function(){
+      countdownRunner({title:'Triceps · '+(v==='pushdown'?'Pushdown':'Extension'),sub:'5-minute max reps',secs:300,day:day,idx:idx,movementName:'Triceps ('+v+')',withWeight:true});
+    });
+  }
+
+  /* ---- circuit stopwatch ---- */
+  function runCircuit(day,slot,idx){
+    var cst=getState('circuit')||{};
+    var letter=(cst.last&&CIRC[cfg.level][cst.last])?cst.last:slot.letter, ex=CIRC[cfg.level][letter];
+    var st={rounds:0};
+    var inner=''
+      +'<div class="chips" id="cletters" style="margin:2px 0 8px">'
+      +['A','B','C'].map(function(L){return '<button class="chip'+(L===letter?' on':'')+'" data-l="'+L+'">Circuit '+L+'</button>';}).join('')+'</div>'
+      +'<div class="cfg" id="exBox"></div>'
+      +'<div class="clock" id="clk">0:00</div><div class="subclock" id="csub">count-up · aim 20–25 min</div>'
+      +'<div class="ship-wrap">'+LONGSHIP_SVG+'<div class="bar"><i id="barTot"></i></div></div>'
+      +'<div class="counters"><div class="ct"><div class="v" id="ctR">0</div><div class="k">rounds</div></div><div class="ct"><div class="v" id="ctPace">–</div><div class="k">min / round</div></div></div>'
+      +'<button class="btn big-tap" id="roundBtn">＋ Round done</button>'
+      +'<div class="btns2" style="margin-top:8px"><button class="btn sec" id="startBtn">Start</button><button class="btn ghost" id="logBtn">Finish &amp; log</button></div>';
+    shell('Circuit '+letter,'Calisthenics · Level '+cfg.level,inner);
+    function drawEx(){ $('#exBox').innerHTML='<span class="lab">Circuit '+letter+' · '+LADDER[cfg.level]+'</span><ol style="margin:6px 0 0;padding-left:18px">'+ex.map(function(e){return '<li>'+e+'</li>';}).join('')+'</ol>'; }
+    function showHint(){
+      var pr=cst[letter];
+      $('#csub').innerHTML=(pr&&pr.rounds)?('Circuit '+letter+' last: <b>'+pr.rounds+' rounds</b> @ '+(pr.time||'')+' — beat it'):'count-up · aim 20–25 min';
+    }
+    drawEx(); showHint();
+    $$('#cletters .chip').forEach(function(c){
+      c.addEventListener('click',function(){
+        letter=c.dataset.l; ex=CIRC[cfg.level][letter];
+        $$('#cletters .chip').forEach(function(x){x.classList.toggle('on',x===c);});
+        R.querySelector('.rtitle').firstChild.textContent='Circuit '+letter;
+        drawEx(); showHint();
+      });
+    });
+    resetTimer(); T.total=1500; T.cues=[{t:1200,min:20}];
+    T.onTick=function(){ var pct=Math.min(100,T.elapsed/1500*100); $('#clk').textContent=fmt(T.elapsed); $('#barTot').style.width=pct+'%'; setShip(pct); if(st.rounds>0)$('#ctPace').textContent=(T.elapsed/60/st.rounds).toFixed(1); };
+    T.onCue=function(){ cueBeep(false); toast('20:00 — sub-20 means add a round next time'); };
+    T.onDone=function(){ toast('25:00 cap — finish this round'); };
+    $('#startBtn').addEventListener('click',function(){ if(T.running){stopTimer();this.textContent='Resume';}else{startTimer();this.textContent='Pause';} });
+    $('#roundBtn').addEventListener('click',function(){ if(!T.running){startTimer();$('#startBtn').textContent='Pause';} st.rounds++; $('#ctR').textContent=st.rounds; cueBeep(false); });
+    $('#logBtn').addEventListener('click',function(){
+      stopTimer();
+      logRow(day,'Circuit '+letter+' (L'+cfg.level+')','',st.rounds+' rounds',fmt(T.elapsed),LADDER[cfg.level]);
+      cst[letter]={rounds:st.rounds,time:fmt(T.elapsed),level:cfg.level}; cst.last=letter; setState('circuit',cst);
+      markDone(idx); closeRunner(); toast('Logged Circuit '+letter+' — '+st.rounds+' rounds');
+    });
+  }
+
+  /* ---- Lower back (stopwatch + weight tracking) ---- */
+  function runReps(day,slot,idx){
+    var mName=slot.h;
+    var prior=getState(mName);
+    var inner='<div class="cue"><div class="big">'+esc(slot.h)+'</div><div class="lil">'+esc(iso(slot.key)||'your pick')+' · target '+(slot.target||100)+' reps</div></div>'
+      +'<div class="clock small" id="clk">0:00</div>'
+      +'<div class="btns3" style="margin:6px 0 8px">'
+      +'<button class="btn sec" id="swStart">Start</button>'
+      +'<button class="btn ghost" id="swReset">Reset</button>'
+      +'<button class="btn ghost" id="swLog" style="border-color:var(--weld);color:var(--weld)">Save</button>'
+      +'</div>'
+      +'<label class="f"><span class="lab">Weight used</span><input id="wtIn" placeholder="e.g. 20 kg / BW" value="'+esc(prior&&prior.weight?prior.weight:'')+'"></label>'
+      +'<label class="f"><span class="lab">Reps completed</span><input id="repIn" inputmode="numeric" placeholder="'+(prior&&prior.reps?('last: '+prior.reps):String(slot.target||100))+'"></label>'
+      +'<button class="btn" id="logBtn" style="margin-top:10px">Finish &amp; log</button>'
+      +'<div class="note">Light pump — blood flow, not a strain. Break the '+(slot.target||100)+' up however you like.</div>';
+    shell(slot.h,'Stopwatch & weight tracking',inner);
+    resetTimer(); T.total=0; T.cues=[];
+    T.onTick=function(){ $('#clk').textContent=fmt(T.elapsed); };
+    $('#swStart').addEventListener('click',function(){
+      if(T.running){ stopTimer(); this.textContent='Resume'; } else { startTimer(); this.textContent='Pause'; }
+    });
+    $('#swReset').addEventListener('click',function(){ resetTimer(); $('#clk').textContent='0:00'; $('#swStart').textContent='Start'; });
+    function finish(){
+      stopTimer();
+      var r=$('#repIn').value.trim();
+      var w=$('#wtIn').value.trim();
+      logRow(day,mName,w,r?r+' reps':((slot.target||100)+' reps'),fmt(T.elapsed),iso(slot.key)||'');
+      setState(mName,{reps:r||(slot.target||100),weight:w});
+      markDone(idx); closeRunner(); toast('Logged '+mName);
+    }
+    $('#logBtn').addEventListener('click',finish);
+    $('#swLog').addEventListener('click',finish);
+  }
+
+  /* ---- Abs + obliques (stopwatch + weight tracking) ---- */
+  function runAbs(day,slot,idx){
+    var mName='Abs circuit';
+    var prior=getState(mName);
+    var inner='<div class="cue"><div class="big">Abs + obliques</div><div class="lil">circuit + 50 side leg raises/side</div></div>'
+      +'<div class="clock small" id="clk">0:00</div>'
+      +'<div class="btns2" style="margin:6px 0 8px">'
+      +'<button class="btn sec" id="swStart">Start</button>'
+      +'<button class="btn ghost" id="swReset">Reset</button>'
+      +'</div>'
+      +'<label class="f"><span class="lab">Weight used</span><input id="wtIn" placeholder="e.g. BW / 2 kg ankle weights" value="'+esc(prior&&prior.weight?prior.weight:'')+'"></label>'
+      +'<label class="f"><span class="lab">Reps per exercise today</span><input id="repIn" inputmode="numeric" placeholder="'+(prior&&prior.reps?('last: '+prior.reps):'e.g. 10')+'"></label>'
+      +'<button class="btn" id="logBtn" style="margin-top:10px">Finish &amp; log</button>'
+      +'<div class="note">5 moves, feet never touch: side-to-side leg lifts · leg lifts · flutter kicks · reverse crunch to leg extension · bicycles. Then <b>50 side leg raises per side</b>.</div>';
+    shell('Abs + obliques','Stopwatch & weight tracking',inner);
+    resetTimer(); T.total=0; T.cues=[];
+    T.onTick=function(){ $('#clk').textContent=fmt(T.elapsed); };
+    $('#swStart').addEventListener('click',function(){
+      if(T.running){ stopTimer(); this.textContent='Resume'; } else { startTimer(); this.textContent='Pause'; }
+    });
+    $('#swReset').addEventListener('click',function(){ resetTimer(); $('#clk').textContent='0:00'; $('#swStart').textContent='Start'; });
+    $('#logBtn').addEventListener('click',function(){
+      stopTimer();
+      var r=$('#repIn').value.trim();
+      var w=$('#wtIn').value.trim();
+      logRow(day,mName,w,r?r+'/exercise':'',fmt(T.elapsed),'+50 side leg raises/side');
+      setState(mName,{reps:r||'',weight:w});
+      markDone(idx); closeRunner(); toast('Logged abs');
+    });
+  }
+
+  /* ---- Neck (weight tracking) ---- */
+  function runNeck(day,slot,idx){
+    var mName='Neck curls + extensions';
+    var prior=getState(mName);
+    var inner='<div class="cue"><div class="big">Neck</div><div class="lil">4 × 25 curls + extensions (superset)</div></div>'
+      +'<label class="f"><span class="lab">Weight used</span><input id="wtIn" placeholder="e.g. BW / 5 kg plate" value="'+esc(prior&&prior.weight?prior.weight:'')+'"></label>'
+      +'<div class="note">'+esc(iso('neckCurl')||'neck curls')+' + '+esc(iso('neckExt')||'neck extensions')+'. Slow and controlled, small range.</div>'
+      +'<button class="btn" id="logBtn" style="margin-top:8px">Mark done &amp; log</button>';
+    shell('Neck','Weight tracking',inner);
+    $('#logBtn').addEventListener('click',function(){
+      var w=$('#wtIn').value.trim();
+      logRow(day,mName,w,'4×25','','');
+      setState(mName,{weight:w});
+      markDone(idx); closeRunner(); toast('Logged neck');
+    });
+  }
+
+  /* ---------------- toast ---------------- */
+  var toastEl=null;
+  function toast(msg){
+    if(!toastEl){
+      toastEl=document.createElement('div');
+      toastEl.style.cssText='position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#16211c;border:1px solid var(--weld);color:var(--ink);padding:9px 14px;border-radius:20px;font-size:.82rem;z-index:50;max-width:90%;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.45);transition:opacity .2s';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent=msg; toastEl.style.opacity='1';
+    clearTimeout(toastEl._t); toastEl._t=setTimeout(function(){toastEl.style.opacity='0';},2300);
+  }
+
+  /* ---------------- log view ---------------- */
+  function renderLog(){
+    var wrap=$('#logTableWrap');
+    if(!log.length){ wrap.innerHTML='<p class="muted small">No entries yet. Log a set from a workout and it shows up here.</p>'; return; }
+    var h='<table><thead><tr><th>Date</th><th>Day</th><th>Movement</th><th>Score</th><th>Time</th><th></th></tr></thead><tbody>';
+    log.forEach(function(e){
+      h+='<tr><td>'+esc(e.date)+'</td><td>'+esc(e.day)+'</td><td>'+esc(e.movement)
+        +(e.weight?'<div class="muted" style="font-size:.72rem">'+esc(e.weight)+'</div>':'')
+        +(e.notes?'<div class="muted" style="font-size:.68rem">'+esc(e.notes)+'</div>':'')
+        +'</td><td>'+esc(e.score)+'</td><td>'+esc(e.time||'')+'</td>'
+        +'<td><button class="chip" data-del="'+e.id+'" style="padding:3px 8px">✕</button></td></tr>';
+    });
+    h+='</tbody></table>';
+    wrap.innerHTML=h;
+    $$('[data-del]').forEach(function(b){
+      b.addEventListener('click',function(){
+        log=log.filter(function(x){return String(x.id)!==String(b.dataset.del);});
+        save(LOG_KEY,log); renderLog();
+      });
+    });
+  }
+  function download(name,text,mime){
+    var blob=new Blob([text],{type:mime||'text/plain'}); var url=URL.createObjectURL(blob);
+    var a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},500);
+  }
+  $('#exportCsv').addEventListener('click',function(){
+    var rows=[['Date','Day','Movement','Weight','Score','Time','Notes']];
+    log.slice().reverse().forEach(function(e){ rows.push([e.date,e.day,e.movement,e.weight,e.score,e.time,e.notes]); });
+    var csv=rows.map(function(r){return r.map(function(c){c=(c==null?'':''+c); return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',');}).join('\n');
+    download('berserker_log.csv',csv,'text/csv');
+  });
+  $('#exportJson').addEventListener('click',function(){
+    download('berserker_backup.json',JSON.stringify({config:cfg,log:log,state:lastState},null,2),'application/json');
+  });
+  $('#importBtn').addEventListener('click',function(){ $('#importFile').click(); });
+  $('#importFile').addEventListener('change',function(e){
+    var f=e.target.files[0]; if(!f) return; var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var d=JSON.parse(rd.result);
+        if(d.log){log=d.log;save(LOG_KEY,log);}
+        if(d.config){cfg=d.config;save(CFG_KEY,cfg);syncSetupUI();}
+        if(d.state){lastState=d.state;save(STATE_KEY,lastState);}
+        renderLog(); toast('Imported backup');
+      }catch(err){ toast('Could not read that file'); }
+    };
+    rd.readAsText(f);
+  });
+  function parseCSV(text){
+    var rows=[],row=[],cur='',i=0,inQ=false,ch;
+    text=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+    while(i<text.length){
+      ch=text[i];
+      if(inQ){ if(ch==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else {inQ=false;} } else {cur+=ch;} }
+      else { if(ch==='"'){inQ=true;} else if(ch===','){row.push(cur);cur='';} else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur='';} else {cur+=ch;} }
+      i++;
+    }
+    if(cur!==''||row.length){ row.push(cur); rows.push(row); }
+    return rows;
+  }
+  $('#csvTemplate').addEventListener('click',function(){
+    var t='Date,Day,Movement,Weight,Score,Time,Notes\n2026-09-01,B,Wolf,150,30 reps,30:00,Level One\n';
+    download('berserker_log_template.csv',t,'text/csv'); toast('Template downloaded');
+  });
+  $('#importCsv').addEventListener('click',function(){ $('#csvFile').click(); });
+  $('#csvFile').addEventListener('change',function(e){
+    var f=e.target.files[0]; if(!f) return; var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var rows=parseCSV(rd.result).filter(function(r){return r.length && r.some(function(c){return (c||'').trim()!=='';});});
+        if(!rows.length){ toast('No rows found'); return; }
+        var start=((rows[0][0]||'').trim().toLowerCase()==='date')?1:0;
+        var added=0;
+        for(var i=start;i<rows.length;i++){
+          var r=rows[i];
+          var en={id:Date.now()+i,date:(r[0]||'').trim(),day:(r[1]||'').trim(),movement:(r[2]||'').trim(),weight:(r[3]||'').trim(),score:(r[4]||'').trim(),time:(r[5]||'').trim(),notes:(r[6]||'').trim()};
+          if(!en.date && !en.movement) continue;
+          log.push(en); added++;
+        }
+        log.sort(function(a,b){ if((a.date||'')!==(b.date||'')) return (a.date<b.date?1:-1); return (b.id||0)-(a.id||0); });
+        save(LOG_KEY,log); renderLog(); toast('Imported '+added+' row'+(added===1?'':'s'));
+      }catch(err){ toast('Could not read CSV'); }
+      e.target.value='';
+    };
+    rd.readAsText(f);
+  });
+  $('#clearLog').addEventListener('click',function(){ $('#clearConfirm').classList.remove('hidden'); });
+  $('#clearCancel').addEventListener('click',function(){ $('#clearConfirm').classList.add('hidden'); });
+  $('#clearYes').addEventListener('click',function(){
+    log=[]; save(LOG_KEY,log);
+    $('#clearConfirm').classList.add('hidden');
+    renderLog(); toast('Log cleared');
+  });
+
+  /* ---------------- history view ---------------- */
+  function numFromScore(s){ var m=(s||'').match(/(\d+(?:\.\d+)?)/); return m?parseFloat(m[1]):null; }
+  function unitFromScore(s){ var m=(s||'').match(/reps|rounds|carries|laps|sets/i); return m?m[0].toLowerCase():''; }
+  function movementSeries(){
+    var map={};
+    log.forEach(function(e){
+      var n=numFromScore(e.score); if(n==null||!e.movement) return;
+      (map[e.movement]=map[e.movement]||[]).push({date:e.date||'',val:n,unit:unitFromScore(e.score),score:e.score,time:e.time});
+    });
+    Object.keys(map).forEach(function(k){ map[k].sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;}); });
+    return map;
+  }
+  function renderHistory(){
+    var map=movementSeries(), keys=Object.keys(map);
+    keys.sort(function(a,b){ var la=map[a][map[a].length-1].date, lb=map[b][map[b].length-1].date; return la<lb?1:la>lb?-1:0; });
+    var sel=$('#histSel');
+    if(!keys.length){
+      sel.innerHTML=''; $('#histChart').innerHTML=''; $('#histSummary').innerHTML='';
+      $('#histList').innerHTML='<p class="muted small">No history yet. Log some sets and they will chart here.</p>';
+      return;
+    }
+    var cur=sel.value;
+    sel.innerHTML=keys.map(function(k){return '<option value="'+esc(k)+'">'+esc(k)+' ('+map[k].length+')</option>';}).join('');
+    sel.value=(cur && keys.indexOf(cur)>=0)?cur:keys[0];
+    sel.onchange=function(){ drawHistory(map,sel.value); };
+    drawHistory(map,sel.value);
+  }
+  function drawHistory(map,key){
+    var s=map[key]||[], chart=$('#histChart'), sum=$('#histSummary'), list=$('#histList');
+    if(!s.length){ chart.innerHTML=''; sum.innerHTML=''; list.innerHTML=''; return; }
+    var unit=s[s.length-1].unit||'', vals=s.map(function(d){return d.val;});
+    var mn=Math.min.apply(null,vals), mx=Math.max.apply(null,vals), n=s.length;
+    var W=320,H=170,padL=32,padR=12,padT=14,padB=26, iw=W-padL-padR, ih=H-padT-padB;
+    function X(i){ return padL + (n<=1? iw/2 : iw*i/(n-1)); }
+    var lo=mn, hi=mx; if(lo===hi){ lo-=1; hi+=1; }
+    function Y(v){ return padT + ih*(1-(v-lo)/(hi-lo)); }
+    var AC='#d4a23a', LN='#444e4a', MU='#a3b0a8';
+    var circles=s.map(function(d,i){return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(d.val).toFixed(1)+'" r="3.6" fill="'+AC+'"/>';}).join('');
+    var poly=n>1?'<polyline fill="none" stroke="'+AC+'" stroke-width="2.5" points="'+s.map(function(d,i){return X(i).toFixed(1)+','+Y(d.val).toFixed(1);}).join(' ')+'"/>':'';
+    var grid='<line x1="'+padL+'" y1="'+Y(mx).toFixed(1)+'" x2="'+(W-padR)+'" y2="'+Y(mx).toFixed(1)+'" stroke="'+LN+'"/><line x1="'+padL+'" y1="'+Y(mn).toFixed(1)+'" x2="'+(W-padR)+'" y2="'+Y(mn).toFixed(1)+'" stroke="'+LN+'"/>';
+    var yt='<text x="'+(padL-6)+'" y="'+(Y(mx)+4).toFixed(1)+'" text-anchor="end" font-size="10" fill="'+MU+'">'+mx+'</text><text x="'+(padL-6)+'" y="'+(Y(mn)+4).toFixed(1)+'" text-anchor="end" font-size="10" fill="'+MU+'">'+mn+'</text>';
+    var xl='<text x="'+padL+'" y="'+(H-8)+'" font-size="9.5" fill="'+MU+'">'+esc(s[0].date||'')+'</text><text x="'+(W-padR)+'" y="'+(H-8)+'" text-anchor="end" font-size="9.5" fill="'+MU+'">'+esc(s[n-1].date||'')+'</text>';
+    chart.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;background:var(--card);border:1px solid var(--line);border-radius:12px">'+grid+poly+circles+yt+xl+'</svg>';
+    var first=s[0], last=s[n-1], delta=Math.round((last.val-first.val)*100)/100, arrow=delta>0?'▲':(delta<0?'▼':'—');
+    sum.innerHTML='<div class="row" style="justify-content:space-between;margin:10px 0"><span class="small muted">Latest <b style="color:var(--ink)">'+last.val+' '+unit+'</b></span><span class="small muted">Best <b style="color:var(--ink)">'+mx+' '+unit+'</b></span><span class="small" style="color:'+(delta>=0?'var(--weld)':'var(--madder)')+'">'+arrow+' '+(delta>0?'+':'')+delta+' since '+esc(first.date||'start')+'</span></div>';
+    list.innerHTML='<table><thead><tr><th>Date</th><th>Score</th><th>Time</th></tr></thead><tbody>'+s.slice().reverse().map(function(d){return '<tr><td>'+esc(d.date)+'</td><td>'+esc(d.score)+'</td><td>'+esc(d.time||'')+'</td></tr>';}).join('')+'</tbody></table>';
+  }
+
+  /* ---------------- init ---------------- */
+  syncSetupUI();
+  renderHome();
+  show('home');
+})();
+</script>
+</body>
+</html>
